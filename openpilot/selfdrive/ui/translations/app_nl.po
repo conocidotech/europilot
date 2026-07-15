@@ -1093,6 +1093,30 @@ msgstr "Door je data met comma te delen help je openpilot voor iedereen te verbe
 msgid "Show touch locations and the UI frame rate."
 msgstr "Toon aanraakpunten en de framerate van de UI."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid ""
+"Slow down gently before a roundabout\n"
+"and keep a comfortable speed through it."
+msgstr ""
+"Rustig afremmen voor een rotonde\n"
+"en er met een comfortabele snelheid doorheen."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "Slow down gently before a sharp bend."
+msgstr "Rustig afremmen voor een scherpe bocht."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "Slow down gently before a speed bump."
+msgstr "Rustig afremmen voor een verkeersdrempel."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid ""
+"Slow down gently before a speed camera\n"
+"and hold the limit through an average-speed section."
+msgstr ""
+"Rustig afremmen voor een flitser\n"
+"en de limiet aanhouden in een trajectcontrole."
+
 #: openpilot/selfdrive/selfdrived/events.py
 msgid "Slow down to engage"
 msgstr "Rem af om in te schakelen"
@@ -1372,6 +1396,10 @@ msgstr "apn-instellingen"
 msgid "cabin camera data"
 msgstr "interieurcamerabeelden"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "camera & section easing"
+msgstr "flitser & trajectcontrole"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
@@ -1398,6 +1426,10 @@ msgstr "Met connect bekijk je recente rijbeelden en markeer je momenten."
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "connect.comma.ai"
 msgstr "connect.comma.ai"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "curve easing"
+msgstr "afremmen voor bochten"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid ""
@@ -1731,6 +1763,10 @@ msgstr ""
 msgid "right"
 msgstr "rechts"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "roundabout easing"
+msgstr "afremmen voor rotondes"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "scan QR code"
 msgstr "scan de QR-code"
@@ -1767,6 +1803,10 @@ msgstr "schuif om te vergeten"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "software"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "speed bump easing"
+msgstr "afremmen voor drempels"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "swipe for QR code"
