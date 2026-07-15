@@ -28,6 +28,7 @@ from europilot.cruise import (
     RoundaboutExitHold,
     bump_comfort_kph,
     bump_target_kph,
+    resolve_easing,
     roundabout_approach_kph,
     roundabout_target_kph,
 )
@@ -132,6 +133,9 @@ def main():
     pm = messaging.PubMaster([SERVICE])
     sm = messaging.SubMaster(["can", "euNdwMatrixSigns", "euMapAdvisory", "carState"])
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
+    # The planner's own toggle reads, so the published binding ease matches what it applies.
+    from europilot.easing import CruiseEasing
+    toggles = CruiseEasing()
     watch = LoopWatch("europilot_speedlimitd", budget_s=3.0 / RATE_HZ)
 
     rsa_limit: int | None = None
@@ -216,15 +220,15 @@ def main():
             # Published as two independent targets so each opt-in toggle in the
             # planner gates its own. -1 means no easing from that source this cycle.
             v_ego_kph = sm["carState"].vEgo * 3.6 if fresh("carState", now) else 0.0
-            cam_target = cruise_target_kph(
+            cam_approach = cruise_target_kph(
                 camera_distance_m=cam_distance, camera_limit=cam_limit,
                 fused_limit_kph=limit, v_ego_kph=v_ego_kph,
             )
+            section_cap = section_hold_kph(sec_limit)
             # Inside a trajectcontrole: hold the section limit all the way through
             # (average speed is enforced, not a point). Same toggle as the camera
             # approach; the lowest of the two wins.
-            cam_target = combined_camera_target(
-                cam_target, section_hold_kph(sec_limit))
+            cam_target = combined_camera_target(cam_approach, section_cap)
             # Size the arrival speed to the roundabout, but never above the road
             # limit (if we know one) -- you don't approach a 30-zone roundabout at 48.
             rb_comfort = roundabout_approach_kph(rb_kind, rb_radius)
@@ -266,6 +270,21 @@ def main():
             dat.roundaboutTarget = rb_target if rb_target is not None else -1
             dat.curveTarget = cv_target if cv_target is not None else -1
             dat.bumpTarget = bp_target if bp_target is not None else -1
+
+            # Observability (EUROPILOT-66): the binding ease among the enabled
+            # toggles, for the UI pill + telemetry. Never feeds control.
+            reason, e_target, e_dist = resolve_easing(
+                camera_target=cam_approach, camera_distance_m=cam_distance,
+                section_target=section_cap,
+                roundabout_target=rb_target, roundabout_distance_m=rb_distance,
+                curve_target=cv_target, curve_distance_m=cv_distance,
+                bump_target=bp_target, bump_distance_m=bp_distance,
+                camera_on=toggles.camera, roundabout_on=toggles.roundabout,
+                curve_on=toggles.curve, bump_on=toggles.bump,
+            )
+            dat.easingReason = reason
+            dat.easingTarget = e_target
+            dat.easingDistance = e_dist
             pm.send(SERVICE, m)
         except Exception:
             cloudlog.exception("europilot_speedlimitd iteration failed; publishing fail-closed")
