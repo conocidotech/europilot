@@ -152,7 +152,7 @@ sleep 2   # let them come up
 
 python3 - "$SMOKE_SECONDS" <<'PY'
 import sys, time
-from cereal import messaging
+from openpilot.cereal import messaging
 window = int(sys.argv[1])
 services = ["euNdwMatrixSigns", "euSpeedLimit", "euMapAdvisory"]
 sm = messaging.SubMaster(services)
