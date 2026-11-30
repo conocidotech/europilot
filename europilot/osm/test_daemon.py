@@ -58,7 +58,8 @@ class TestSchemaMapping:
     def test_fields_apply_to_capnp_struct(self):
         import capnp
         capnp.remove_import_hook()
-        schema = capnp.load(str(Path(__file__).resolve().parents[2] / "cereal" / "custom.capnp"))
+        schema = capnp.load(str(Path(__file__).resolve().parents[2] / "openpilot" / "cereal" / "custom.capnp"),
+                          imports=[str(Path(__file__).resolve().parents[2] / "openpilot" / "cereal")])
 
         adv = Advisory(valid=True, road_class="residential", name="X", speed_limit=30,
                        comfort_speed=40, in_residential=True, cycleway_left="present",
