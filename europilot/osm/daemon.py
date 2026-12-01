@@ -64,11 +64,12 @@ def main():
     from openpilot.common.realtime import Ratekeeper
     from openpilot.common.swaglog import cloudlog
 
+    from europilot.gps import GPS_SERVICES, ego_fix
     from europilot.loopwatch import LoopWatch
 
     client = OsmTileClient()
     pm = messaging.PubMaster([SERVICE])
-    sm = messaging.SubMaster(["gpsLocation"])
+    sm = messaging.SubMaster(list(GPS_SERVICES))
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
     watch = LoopWatch("europilot_osmd", budget_s=3.0 / RATE_HZ)
 
@@ -80,12 +81,12 @@ def main():
             sm.update(0)
 
             advisory = Advisory.none()
-            if sm.valid["gpsLocation"] and sm.recv_frame["gpsLocation"] > 0:
-                gps = sm["gpsLocation"]
+            gps = ego_fix(sm)
+            if gps is not None:
                 client.poll(gps.latitude, gps.longitude)   # cold path, non-blocking
                 advisory = client.match(gps.latitude, gps.longitude, gps.bearingDeg)
 
-            m = messaging.new_message(SERVICE)
+            m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euMapAdvisory
             dat.fetchMonoTime = int(time.monotonic() * 1e9)
             for field, value in advisory_to_fields(advisory).items():

@@ -175,7 +175,7 @@ def main():
                 comfort_kph=rb_comfort,
             )
 
-            m = messaging.new_message(SERVICE)
+            m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euSpeedLimit
             dat.fetchMonoTime = int(now * 1e9)
             dat.valid = limit is not None
