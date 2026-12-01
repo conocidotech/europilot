@@ -51,6 +51,9 @@ def advisory_to_fields(a: Advisory) -> dict:
         "cameraDistance": a.camera_distance_m if a.camera_distance_m is not None else -1.0,
         "cameraLimit": _clamp_kmh(a.camera_limit),
         "cameraKind": a.camera_kind or "",
+        "roundaboutDistance": a.roundabout_distance_m if a.roundabout_distance_m is not None else -1.0,
+        "roundaboutKind": a.roundabout_kind or "",
+        "roundaboutRadiusM": a.roundabout_radius_m or 0,
     }
 
 
@@ -61,14 +64,18 @@ def main():
     from openpilot.common.realtime import Ratekeeper
     from openpilot.common.swaglog import cloudlog
 
+    from europilot.loopwatch import LoopWatch
+
     client = OsmTileClient()
     pm = messaging.PubMaster([SERVICE])
     sm = messaging.SubMaster(["gpsLocation"])
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
+    watch = LoopWatch("europilot_osmd", budget_s=3.0 / RATE_HZ)
 
     # Advisory-only: a crash here would soft-disable openpilot, so guard the
     # whole body and degrade to a fail-closed heartbeat instead.
     while True:
+        watch.tick()
         try:
             sm.update(0)
 
