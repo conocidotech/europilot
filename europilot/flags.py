@@ -10,8 +10,7 @@ import time
 import threading
 from pathlib import Path
 
-from nacl.signing import VerifyKey
-from nacl.exceptions import BadSignatureError
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 API_URL = "https://app.europilot.eu/flags"
 PUBLIC_KEY_B64 = "Pw0CvtpvxfI3G6skI3LMtILJpfvZ/AyH19Vr4HvOUmU="
@@ -26,7 +25,7 @@ class FeatureFlags:
         self._kill_switch_reason = ""
         self._last_fetch = 0.0
         self._lock = threading.Lock()
-        self._verify_key = VerifyKey(
+        self._verify_key = Ed25519PublicKey.from_public_bytes(
             __import__("base64").b64decode(PUBLIC_KEY_B64)
         )
         self._load_cache()
@@ -64,8 +63,8 @@ class FeatureFlags:
         ).encode()
 
         try:
-            self._verify_key.verify(payload_bytes, signature)
-        except (BadSignatureError, Exception):
+            self._verify_key.verify(signature, payload_bytes)
+        except Exception:  # InvalidSignature, or a malformed signature
             return None
 
         return data

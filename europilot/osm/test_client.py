@@ -13,7 +13,7 @@ import pytest
 
 pytest.importorskip("capnp")
 
-from nacl.signing import SigningKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import europilot.osm.client as client_mod
 from europilot.osm.client import OsmTileClient
@@ -26,10 +26,10 @@ from gateway.osm.tiles import build_tiles_full
 RESIDENTIAL = (Path(__file__).resolve().parents[2]
                / "gateway" / "osm" / "test_data" / "residential.osm").read_bytes()
 
-_SK = SigningKey.generate()
-SIGNING_B64 = base64.b64encode(_SK.encode()).decode()
-PUB_B64 = base64.b64encode(_SK.verify_key.encode()).decode()
-WRONG_PUB_B64 = base64.b64encode(SigningKey.generate().verify_key.encode()).decode()
+_SK = Ed25519PrivateKey.generate()
+SIGNING_B64 = base64.b64encode(_SK.private_bytes_raw()).decode()
+PUB_B64 = base64.b64encode(_SK.public_key().public_bytes_raw()).decode()
+WRONG_PUB_B64 = base64.b64encode(Ed25519PrivateKey.generate().public_key().public_bytes_raw()).decode()
 
 # A pose on residential road A (id 101), which runs along lat 52.010.
 POSE = (52.010, 5.010)
@@ -162,3 +162,69 @@ class TestPollGroupAware:
         assert group_of(*tile_of(*far)) != GROUP
         client.poll(*far)                               # crossed a group boundary
         assert len(tr.calls) > n                        # a sync was attempted, not skipped
+
+
+DEAD = lambda url, headers: (0, b"", "")   # noqa: E731 -- no network at all
+
+
+class TestDiskCache:
+    def _warm(self, tmp_path):
+        """A first run that synced over the network and wrote the cache."""
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64,
+                          transport=Transport(_store()), cache_dir=str(tmp_path))
+        assert c.sync(*POSE) is True
+        return tmp_path / f"{GROUP[0]}_{GROUP[1]}"
+
+    def test_restart_offline_has_map_from_disk(self, tmp_path):
+        gdir = self._warm(tmp_path)
+        assert (gdir / "manifest.json").exists() and (gdir / f"{TILE[0]}_{TILE[1]}.bin").exists()
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64, transport=DEAD, cache_dir=str(tmp_path))
+        assert c.match(*POSE, heading=90.0).valid is False
+        assert c.load_cache(*POSE) >= 1
+        adv = c.match(*POSE, heading=90.0)
+        assert adv.valid and adv.road_id == 101
+
+    def test_restart_sync_fetches_nothing_unchanged(self, tmp_path):
+        self._warm(tmp_path)
+        tr = Transport(_store())
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64, transport=tr, cache_dir=str(tmp_path))
+        c.load_cache(*POSE)
+        assert c.sync(*POSE) is True
+        assert [u for u in tr.calls if "/osm/tile" in u] == []   # only the manifest went over LTE
+
+    def test_tampered_tile_on_disk_ignored(self, tmp_path):
+        gdir = self._warm(tmp_path)
+        tf = gdir / f"{TILE[0]}_{TILE[1]}.bin"
+        tf.write_bytes(tf.read_bytes() + b"\x00")
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64, transport=DEAD, cache_dir=str(tmp_path))
+        c.load_cache(*POSE)
+        assert c.match(*POSE, heading=90.0).valid is False
+
+    def test_cache_manifest_needs_pinned_key(self, tmp_path):
+        self._warm(tmp_path)
+        c = OsmTileClient(host="http://gw", pubkey_b64=WRONG_PUB_B64, transport=DEAD, cache_dir=str(tmp_path))
+        assert c.load_cache(*POSE) == 0
+        assert c.match(*POSE, heading=90.0).valid is False
+
+    def test_tampered_manifest_on_disk_ignored(self, tmp_path):
+        gdir = self._warm(tmp_path)
+        mf = gdir / "manifest.json"
+        m = json.loads(mf.read_text())
+        m["tiles"][0]["contentHash"] = "0" * 64
+        mf.write_text(json.dumps(m))
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64, transport=DEAD, cache_dir=str(tmp_path))
+        assert c.load_cache(*POSE) == 0
+
+    def test_no_cache_dir_writes_nothing(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("EUROPILOT_OSM_CACHE_DIR", "")
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64, transport=Transport(_store()))
+        assert c.sync(*POSE) is True and c.load_cache(*POSE) == 0
+        assert list(tmp_path.iterdir()) == []
+
+    def test_unwritable_cache_never_breaks_sync(self, tmp_path):
+        blocker = tmp_path / "file"
+        blocker.write_text("x")   # a file where the cache dir should be
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64,
+                          transport=Transport(_store()), cache_dir=str(blocker))
+        assert c.sync(*POSE) is True
+        assert c.match(*POSE, heading=90.0).valid

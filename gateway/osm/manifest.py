@@ -23,8 +23,8 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from nacl.exceptions import BadSignatureError
-from nacl.signing import SigningKey, VerifyKey
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 FORMAT_VERSION = 1
 
@@ -67,8 +67,8 @@ def _canonical_bytes(manifest: dict) -> bytes:
 
 def sign_manifest(manifest: dict, signing_key_b64: str) -> dict:
     """Return the manifest with an Ed25519 signature over its canonical bytes."""
-    sk = SigningKey(base64.b64decode(signing_key_b64))
-    sig = sk.sign(_canonical_bytes(manifest)).signature
+    sk = Ed25519PrivateKey.from_private_bytes(base64.b64decode(signing_key_b64))
+    sig = sk.sign(_canonical_bytes(manifest))
     return {**manifest, "signature": base64.b64encode(sig).decode()}
 
 
@@ -80,9 +80,9 @@ def verify_manifest(manifest: dict, verify_key_b64: str) -> bool:
     if not sig_b64:
         return False
     try:
-        vk = VerifyKey(base64.b64decode(verify_key_b64))
-        vk.verify(_canonical_bytes(manifest), base64.b64decode(sig_b64))
-    except (BadSignatureError, ValueError, TypeError):
+        vk = Ed25519PublicKey.from_public_bytes(base64.b64decode(verify_key_b64))
+        vk.verify(base64.b64decode(sig_b64), _canonical_bytes(manifest))
+    except (InvalidSignature, ValueError, TypeError):
         return False
     return True
 

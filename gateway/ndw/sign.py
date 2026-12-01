@@ -19,8 +19,8 @@ import base64
 import json
 import os
 
-from nacl.exceptions import BadSignatureError
-from nacl.signing import SigningKey, VerifyKey
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 SNAPSHOT_KIND = "ndwRegion"
 
@@ -40,8 +40,8 @@ def _canonical_bytes(payload: dict) -> bytes:
 def sign_snapshot(payload: dict, signing_key_b64: str) -> dict:
     """Return the snapshot with `kind` stamped and an Ed25519 signature attached."""
     stamped = {**payload, "kind": SNAPSHOT_KIND}
-    sk = SigningKey(base64.b64decode(signing_key_b64))
-    sig = sk.sign(_canonical_bytes(stamped)).signature
+    sk = Ed25519PrivateKey.from_private_bytes(base64.b64decode(signing_key_b64))
+    sig = sk.sign(_canonical_bytes(stamped))
     return {**stamped, "signature": base64.b64encode(sig).decode()}
 
 
@@ -60,9 +60,9 @@ def verify_snapshot(payload, verify_key_b64: str) -> bool:
     if not sig_b64:
         return False
     try:
-        vk = VerifyKey(base64.b64decode(verify_key_b64))
-        vk.verify(_canonical_bytes(payload), base64.b64decode(sig_b64))
-    except (BadSignatureError, ValueError, TypeError):
+        vk = Ed25519PublicKey.from_public_bytes(base64.b64decode(verify_key_b64))
+        vk.verify(base64.b64decode(sig_b64), _canonical_bytes(payload))
+    except (InvalidSignature, ValueError, TypeError):
         return False
     return True
 
@@ -77,7 +77,7 @@ def signing_key_from_env() -> str:
             + "(pin its public half in the device client; do not commit the private key)"
         )
     try:
-        SigningKey(base64.b64decode(key))   # fail fast on a malformed key
+        Ed25519PrivateKey.from_private_bytes(base64.b64decode(key))   # fail fast on a malformed key
     except (ValueError, TypeError) as e:
         raise RuntimeError(f"{SIGNING_KEY_ENV} is not a valid base64 Ed25519 seed") from e
     return key

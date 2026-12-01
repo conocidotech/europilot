@@ -3,16 +3,16 @@
 import base64
 
 import pytest
-from nacl.signing import SigningKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from gateway.ndw.sign import (
     SIGNING_KEY_ENV, SNAPSHOT_KIND, sign_snapshot, signing_key_from_env, verify_snapshot,
 )
 
-_SK = SigningKey.generate()
-SIGNING_B64 = base64.b64encode(_SK.encode()).decode()
-PUB_B64 = base64.b64encode(_SK.verify_key.encode()).decode()
-WRONG_PUB_B64 = base64.b64encode(SigningKey.generate().verify_key.encode()).decode()
+_SK = Ed25519PrivateKey.generate()
+SIGNING_B64 = base64.b64encode(_SK.private_bytes_raw()).decode()
+PUB_B64 = base64.b64encode(_SK.public_key().public_bytes_raw()).decode()
+WRONG_PUB_B64 = base64.b64encode(Ed25519PrivateKey.generate().public_key().public_bytes_raw()).decode()
 
 SNAPSHOT = {
     "tile_lat": 208, "tile_lon": 20, "tile_deg": 0.25,
