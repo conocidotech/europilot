@@ -45,6 +45,11 @@ MonitoringPolicy = log.DriverMonitoringState.MonitoringPolicy
 
 IGNORED_SAFETY_MODES = (SafetyModel.silent, SafetyModel.noOutput)
 
+# Europilot: advisory-only daemons. Their output can only ever slow the car (or show
+# a hint), and every consumer fails closed without it, so one of them dying must
+# not become processNotRunning -> soft disable / no entry. Still logged below.
+EUROPILOT_ADVISORY_PROCS = frozenset({"europilotd", "europilot_speedlimitd", "europilot_osmd", "europilot_heartbeatd"})
+
 
 class SelfdriveD:
   def __init__(self, CP=None):
@@ -354,7 +359,7 @@ class SelfdriveD:
       if not_running != self.not_running_prev:
         cloudlog.event("process_not_running", not_running=not_running, error=True)
       self.not_running_prev = not_running
-    if self.sm.recv_frame['managerState'] and not_running:
+    if self.sm.recv_frame['managerState'] and (not_running - EUROPILOT_ADVISORY_PROCS):
       self.events.add(EventName.processNotRunning)
     else:
       if not SIMULATION and not self.rk.lagging:

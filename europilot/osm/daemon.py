@@ -57,6 +57,21 @@ def advisory_to_fields(a: Advisory) -> dict:
     }
 
 
+
+# Below this the GPS course is mostly noise; a wrong heading rejects the road we're
+# on and the limit flaps to "unknown". Without a heading match_pose takes the
+# nearest road; camera/roundabout look-ahead (which needs a heading) pauses.
+MIN_HEADING_SPEED_MS = 15 / 3.6
+
+
+def heading_for_match(gps):
+    try:
+        if gps.speed < MIN_HEADING_SPEED_MS:
+            return None
+    except AttributeError:
+        return None
+    return gps.bearingDeg
+
 def main():
     import time
 
@@ -84,7 +99,7 @@ def main():
             gps = ego_fix(sm)
             if gps is not None:
                 client.poll(gps.latitude, gps.longitude)   # cold path, non-blocking
-                advisory = client.match(gps.latitude, gps.longitude, gps.bearingDeg)
+                advisory = client.match(gps.latitude, gps.longitude, heading_for_match(gps))
 
             m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euMapAdvisory

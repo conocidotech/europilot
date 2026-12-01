@@ -26,11 +26,10 @@ def main():
   sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'vehicleParameters', 'radarState', 'modelV2', 'selfdriveState',
                             'euSpeedLimit'],  # Europilot: optional camera-easing cruise target
                            poll='modelV2',
-                           # Europilot: euSpeedLimit is optional and is published invalid whenever no
-                           # limit is known (no GPS fix, no map). Upstream's plan/driverAssistance
-                           # validity is sm.all_checks() over every input, so without these lists one
-                           # missing limit marks the whole plan invalid -> commIssue -> no engagement.
-                           # sm.valid['euSpeedLimit'] still carries the real flag for the easing.
+                           # Europilot: euSpeedLimit is optional (the daemon may be down or not yet
+                           # publishing). Upstream's plan/driverAssistance validity is sm.all_checks()
+                           # over every input, so without these lists its absence marks the whole plan
+                           # invalid -> commIssue -> no engagement. Freshness is checked in the planner.
                            ignore_alive=EU_OPTIONAL, ignore_avg_freq=EU_OPTIONAL, ignore_valid=EU_OPTIONAL)
 
   while True:

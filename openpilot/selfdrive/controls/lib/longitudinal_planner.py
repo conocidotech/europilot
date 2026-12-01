@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import math
+import time
 import numpy as np
 
 import openpilot.cereal.messaging as messaging
@@ -10,6 +11,19 @@ from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
+
+# Europilot easing guards: only act on a fresh euSpeedLimit, and never on an
+# implausibly low target (a parse bug must not crawl the car down).
+EU_STALE_S = 1.0
+EU_MIN_TARGET_KPH = 30
+
+
+def eu_target_ok(target_kph) -> bool:
+  return target_kph >= EU_MIN_TARGET_KPH
+
+
+def eu_fresh(recv_time: float, now: float) -> bool:
+  return recv_time > 0 and (now - recv_time) <= EU_STALE_S
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc, LongitudinalPlanSource
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan, should_stop
@@ -123,12 +137,13 @@ class LongitudinalPlanner:
     # Both toggles off (the default) short-circuits before euSpeedLimit is touched,
     # so the stock path -- and stock test harnesses that pass a plain dict -- is unchanged.
     eu_easing = self._eu_camera_easing or self._eu_roundabout_easing
-    if eu_easing and not reset_state and not sm['carState'].gasPressed and sm.valid['euSpeedLimit']:
-      if self._eu_camera_easing and sm['euSpeedLimit'].cruiseTarget > 0:
+    if (eu_easing and not reset_state and not sm['carState'].gasPressed and sm.valid['euSpeedLimit']
+        and eu_fresh(sm.recv_time['euSpeedLimit'], time.monotonic())):
+      if self._eu_camera_easing and eu_target_ok(sm['euSpeedLimit'].cruiseTarget):
         v_cruise = min(v_cruise, sm['euSpeedLimit'].cruiseTarget * CV.KPH_TO_MS)
       # Roundabout easing yields to the driver taking over for the roundabout:
       # released the moment they apply steering (not just the gas).
-      if (self._eu_roundabout_easing and sm['euSpeedLimit'].roundaboutTarget > 0
+      if (self._eu_roundabout_easing and eu_target_ok(sm['euSpeedLimit'].roundaboutTarget)
           and not sm['carState'].steeringPressed):
         v_cruise = min(v_cruise, sm['euSpeedLimit'].roundaboutTarget * CV.KPH_TO_MS)
 

@@ -27,6 +27,10 @@ SERVICE = "euSpeedLimit"
 # RSA is intermittent (~1 Hz, only when a sign is in view); hold the last
 # reading this long so it can take part in fusion between frames.
 RSA_HOLD_S = 8.0
+# One missed OSM match (GPS noise, low speed) must not flap the limit to "unknown".
+OSM_HOLD_S = 3.0
+# An input older than this is treated as absent (its daemon hung or died).
+INPUT_STALE_S = 1.0
 
 # Fusion priority, highest authority/currency first. A legally-binding live
 # matrix sign beats a sign the camera physically read now, which beats live
@@ -87,6 +91,24 @@ def _nl_hour() -> int | None:
         return None
 
 
+
+class OsmHold:
+    """Hold the last OSM limit for OSM_HOLD_S so a single missed match doesn't flap it."""
+
+    def __init__(self, hold_s: float = OSM_HOLD_S):
+        self._hold_s = hold_s
+        self._value: int | None = None
+        self._seen = 0.0
+
+    def update(self, value: int | None, now: float) -> int | None:
+        if value is not None:
+            self._value, self._seen = value, now
+            return value
+        if self._value is not None and now - self._seen <= self._hold_s:
+            return self._value
+        self._value = None
+        return None
+
 def main():
     import time
 
@@ -103,6 +125,10 @@ def main():
 
     rsa_limit: int | None = None
     rsa_seen = 0.0
+    osm_held = OsmHold()
+
+    def fresh(svc: str, now: float) -> bool:
+        return sm.valid[svc] and sm.recv_frame[svc] > 0 and (now - sm.recv_time[svc]) <= INPUT_STALE_S
 
     # Advisory-only: never let a fault take the process down (that soft-disables
     # openpilot). Guard the loop body and publish a fail-closed heartbeat.
@@ -123,7 +149,7 @@ def main():
 
             # NDW from the matched matrix-sign message.
             signs = None
-            if sm.valid["euNdwMatrixSigns"] and sm.recv_frame["euNdwMatrixSigns"] > 0:
+            if fresh("euNdwMatrixSigns", now):
                 signs = sm["euNdwMatrixSigns"]
 
             # OSM posted limit + road class + next camera from the map advisory.
@@ -134,7 +160,7 @@ def main():
             rb_distance = None
             rb_kind = ""
             rb_radius = 0
-            if sm.valid["euMapAdvisory"] and sm.recv_frame["euMapAdvisory"] > 0:
+            if fresh("euMapAdvisory", now):
                 adv = sm["euMapAdvisory"]
                 if adv.valid:
                     road_class = adv.roadClass
@@ -148,6 +174,8 @@ def main():
                         rb_kind = adv.roundaboutKind
                         rb_radius = adv.roundaboutRadiusM if adv.roundaboutRadiusM > 0 else 0
 
+            osm = osm_held.update(osm, now)
+
             limit, source = fuse_speed_limit(
                 ndw_mandatory=mandatory_speed(signs),
                 rsa_camera=rsa,
@@ -160,7 +188,7 @@ def main():
             # (toward its limit) or a roundabout (toward a comfortable speed).
             # Published as two independent targets so each opt-in toggle in the
             # planner gates its own. -1 means no easing from that source this cycle.
-            v_ego_kph = sm["carState"].vEgo * 3.6 if sm.valid["carState"] else 0.0
+            v_ego_kph = sm["carState"].vEgo * 3.6 if fresh("carState", now) else 0.0
             cam_target = cruise_target_kph(
                 camera_distance_m=cam_distance, camera_limit=cam_limit,
                 fused_limit_kph=limit, v_ego_kph=v_ego_kph,
