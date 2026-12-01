@@ -13,7 +13,7 @@ import pytest
 
 pytest.importorskip("capnp")
 
-from nacl.signing import SigningKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import europilot.osm.client as client_mod
 from europilot.osm.client import OsmTileClient
@@ -26,10 +26,10 @@ from gateway.osm.tiles import build_tiles_full
 RESIDENTIAL = (Path(__file__).resolve().parents[2]
                / "gateway" / "osm" / "test_data" / "residential.osm").read_bytes()
 
-_SK = SigningKey.generate()
-SIGNING_B64 = base64.b64encode(_SK.encode()).decode()
-PUB_B64 = base64.b64encode(_SK.verify_key.encode()).decode()
-WRONG_PUB_B64 = base64.b64encode(SigningKey.generate().verify_key.encode()).decode()
+_SK = Ed25519PrivateKey.generate()
+SIGNING_B64 = base64.b64encode(_SK.private_bytes_raw()).decode()
+PUB_B64 = base64.b64encode(_SK.public_key().public_bytes_raw()).decode()
+WRONG_PUB_B64 = base64.b64encode(Ed25519PrivateKey.generate().public_key().public_bytes_raw()).decode()
 
 # A pose on residential road A (id 101), which runs along lat 52.010.
 POSE = (52.010, 5.010)

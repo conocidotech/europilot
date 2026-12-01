@@ -2,17 +2,17 @@
 
 import base64
 
-from nacl.signing import SigningKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from gateway.osm.manifest import (
     TileRef, build_manifest, content_hash, manifest_etag, sign_manifest,
     tiles_to_fetch, verify_manifest,
 )
 
-_SK = SigningKey.generate()
-SIGNING_B64 = base64.b64encode(_SK.encode()).decode()
-PUB_B64 = base64.b64encode(_SK.verify_key.encode()).decode()
-WRONG_PUB_B64 = base64.b64encode(SigningKey.generate().verify_key.encode()).decode()
+_SK = Ed25519PrivateKey.generate()
+SIGNING_B64 = base64.b64encode(_SK.private_bytes_raw()).decode()
+PUB_B64 = base64.b64encode(_SK.public_key().public_bytes_raw()).decode()
+WRONG_PUB_B64 = base64.b64encode(Ed25519PrivateKey.generate().public_key().public_bytes_raw()).decode()
 
 REFS = [
     TileRef(208, 21, "bbbb", 120),

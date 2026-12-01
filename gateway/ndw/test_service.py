@@ -8,15 +8,15 @@ import time
 from http.server import ThreadingHTTPServer
 
 import pytest
-from nacl.signing import SigningKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from europilot.ndw.types import Display, Sign
 from gateway.ndw.service import make_handler
 from gateway.ndw.sign import verify_snapshot
 
-_SK = SigningKey.generate()
-SIGNING_B64 = base64.b64encode(_SK.encode()).decode()
-PUB_B64 = base64.b64encode(_SK.verify_key.encode()).decode()
+_SK = Ed25519PrivateKey.generate()
+SIGNING_B64 = base64.b64encode(_SK.private_bytes_raw()).decode()
+PUB_B64 = base64.b64encode(_SK.public_key().public_bytes_raw()).decode()
 
 SIGN = Sign(uuid="a", road="A2", carriageway="R", lane=1, km=10.0,
             wvk_id="", bearing=90.0, lat=52.1, lon=5.1)

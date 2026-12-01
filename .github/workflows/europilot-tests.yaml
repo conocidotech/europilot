@@ -38,9 +38,9 @@ jobs:
           python-version: '3.12'
 
       - name: Install test tooling
-        # europilot imports flags.py/gateway.py (pynacl); pycapnp (a root
+        # europilot imports flags.py/gateway.py (cryptography, Ed25519); pycapnp (a root
         # dependency, prebuilt wheel) exercises the OSM tile wire format.
-        run: pip install pytest ruff pynacl pycapnp
+        run: pip install pytest ruff cryptography pycapnp
 
       - name: Lint
         # Both overlays lint clean; keep it that way.

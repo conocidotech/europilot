@@ -27,7 +27,7 @@ jobs:
 
       - name: Install dependencies
         # schema_check is stdlib-only, but importing europilot/ pulls in flags.py.
-        run: pip install pynacl
+        run: pip install cryptography
 
       - name: Check the live NDW feed against the parser
         id: check
