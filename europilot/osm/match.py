@@ -20,6 +20,13 @@ MAX_LATERAL_M = 20.0          # must be this close to count as "on" the road
 MAX_BEARING_DELTA_DEG = 45.0  # heading vs road direction, undirected
 CAMERA_MAX_OFFSET_M = 30.0    # a camera must project this close to the road to count
 ROUNDABOUT_MAX_OFFSET_M = 20.0  # an entry node sits on the road, so keep this tight
+# Roundabout look-ahead across connected ways. A city way usually ends at the next
+# junction, and the roundabout hangs off the NEXT way -- looking only along the
+# current way found it at 13-31 m on the road (too late to ease). Follow the way
+# that continues straightest from our end, up to this far.
+LOOKAHEAD_M = 300.0
+LOOKAHEAD_MAX_HOPS = 8
+LOOKAHEAD_MAX_TURN_DEG = 60.0   # a continuation, not a turn onto a side street
 EARTH_R = 6_371_000.0
 
 
@@ -131,6 +138,94 @@ def next_roundabout_ahead(pose: tuple[float, float], heading: float | None,
     return best
 
 
+def _node_key(p: tuple[float, float]) -> tuple[int, int]:
+    # Connected ways share the node exactly (same quantized wire coords); ~0.1 m grid.
+    return (round(p[0] * 1e6), round(p[1] * 1e6))
+
+
+_INDEX_CACHE: dict[int, tuple[list, dict]] = {}
+
+
+def _endpoint_index(roads: list[Road]) -> dict:
+    """node -> [(road, at_start)] for every way end; cached per tile road list."""
+    hit = _INDEX_CACHE.get(id(roads))
+    if hit is not None and hit[0] is roads:
+        return hit[1]
+    idx: dict = {}
+    for r in roads:
+        if len(r.points) >= 2:
+            idx.setdefault(_node_key(r.points[0]), []).append((r, True))
+            idx.setdefault(_node_key(r.points[-1]), []).append((r, False))
+    if len(_INDEX_CACHE) > 8:
+        _INDEX_CACHE.clear()
+    _INDEX_CACHE[id(roads)] = (roads, idx)
+    return idx
+
+
+def _polyline(road: Road):
+    ref = road.points[0]
+    pts = [_to_xy(ref, p) for p in road.points]
+    cum = [0.0]
+    for i in range(len(pts) - 1):
+        cum.append(cum[-1] + math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
+    return ref, pts, cum
+
+
+def roundabout_ahead(pose: tuple[float, float], heading: float | None, road: Road,
+                     roads: list[Road] | None) -> tuple[float, str, int] | None:
+    """Nearest roundabout ahead: on this way, else along the straightest continuation.
+
+    Fail-safe like next_roundabout_ahead: no heading, no direction, a dead end, only
+    sharp turns, or nothing within LOOKAHEAD_M -> None (a missed ease, never a wrong one).
+    """
+    here = next_roundabout_ahead(pose, heading, road)
+    if here is not None or heading is None or not roads or len(road.points) < 2:
+        return here
+    forward = _travels_forward(road, pose, heading)
+    if forward is None:
+        return None
+    ref, pts, cum = _polyline(road)
+    s_pose, _ = _project(pts, cum, _to_xy(ref, pose))
+    dist = (cum[-1] - s_pose) if forward else s_pose
+    pts_ll = road.points if forward else road.points[::-1]
+    end, exit_bearing = pts_ll[-1], bearing(pts_ll[-2], pts_ll[-1])
+    idx = _endpoint_index(roads)
+    seen = {road.id}
+
+    for _ in range(LOOKAHEAD_MAX_HOPS):
+        if dist > LOOKAHEAD_M:
+            return None
+        best = None
+        for r, at_start in idx.get(_node_key(end), ()):
+            if r.id in seen:
+                continue
+            if r.oneway and not at_start:
+                continue   # would be driving against a oneway
+            seq = r.points if at_start else r.points[::-1]
+            turn = abs((bearing(seq[0], seq[1]) - exit_bearing + 180.0) % 360.0 - 180.0)
+            if turn <= LOOKAHEAD_MAX_TURN_DEG and (best is None or turn < best[0]):
+                best = (turn, r, at_start, seq)
+        if best is None:
+            return None
+        _, r, at_start, seq = best
+        seen.add(r.id)
+        rref, rpts, rcum = _polyline(r)
+        found = None
+        for rb in r.roundabouts:
+            s_rb, off = _project(rpts, rcum, _to_xy(rref, (rb.lat, rb.lon)))
+            if off > ROUNDABOUT_MAX_OFFSET_M:
+                continue
+            along = s_rb if at_start else rcum[-1] - s_rb
+            if found is None or along < found[0]:
+                found = (along, rb.kind, rb.radius_m)
+        if found is not None:
+            total = dist + found[0]
+            return (round(total, 1), found[1], found[2]) if total <= LOOKAHEAD_M else None
+        dist += rcum[-1]
+        end, exit_bearing = seq[-1], bearing(seq[-2], seq[-1])
+    return None
+
+
 def _nearest_segment_bearing(road: Road, pose: tuple[float, float]) -> float | None:
     pts = road.points
     if len(pts) < 2:
@@ -153,9 +248,9 @@ def _heading_ok(road: Road, pose: tuple[float, float], heading: float | None) ->
 
 
 def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
-              heading: float | None) -> Advisory:
+              heading: float | None, roads: list[Road] | None = None) -> Advisory:
     cam = next_camera_ahead(pose, heading, road)
-    rb = next_roundabout_ahead(pose, heading, road)
+    rb = roundabout_ahead(pose, heading, road, roads)
     return Advisory(
         valid=True,
         road_id=road.id,
@@ -190,4 +285,4 @@ def match(pose: tuple[float, float], heading: float | None, roads: list[Road]) -
         if not _heading_ok(road, pose, heading):
             continue
         best, best_d = road, d
-    return _advisory(best, best_d, pose, heading) if best is not None else Advisory.none()
+    return _advisory(best, best_d, pose, heading, roads) if best is not None else Advisory.none()
