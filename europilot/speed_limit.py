@@ -19,7 +19,12 @@ Merge-safe: this file is new and does not modify upstream openpilot logic.
 
 from europilot.rsa import speed_limit_from_can, RSA1_ADDR
 from europilot.advisories import mandatory_speed, advisory_speed
-from europilot.cruise import cruise_target_kph, roundabout_approach_kph, roundabout_target_kph
+from europilot.cruise import (
+    cruise_target_kph,
+    curve_target_kph,
+    roundabout_approach_kph,
+    roundabout_target_kph,
+)
 
 RATE_HZ = 5.0
 SERVICE = "euSpeedLimit"
@@ -160,6 +165,8 @@ def main():
             rb_distance = None
             rb_kind = ""
             rb_radius = 0
+            cv_distance = None
+            cv_radius = 0
             if fresh("euMapAdvisory", now):
                 adv = sm["euMapAdvisory"]
                 if adv.valid:
@@ -173,6 +180,9 @@ def main():
                         rb_distance = adv.roundaboutDistance
                         rb_kind = adv.roundaboutKind
                         rb_radius = adv.roundaboutRadiusM if adv.roundaboutRadiusM > 0 else 0
+                    if adv.curveDistance >= 0 and adv.curveRadiusM > 0:
+                        cv_distance = adv.curveDistance
+                        cv_radius = adv.curveRadiusM
 
             osm = osm_held.update(osm, now)
 
@@ -203,6 +213,11 @@ def main():
                 comfort_kph=rb_comfort,
             )
 
+            cv_target = curve_target_kph(
+                curve_distance_m=cv_distance, curve_radius_m=cv_radius, v_ego_kph=v_ego_kph,
+                road_class=road_class,
+            )
+
             m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euSpeedLimit
             dat.fetchMonoTime = int(now * 1e9)
@@ -211,6 +226,7 @@ def main():
             dat.source = source
             dat.cruiseTarget = cam_target if cam_target is not None else -1
             dat.roundaboutTarget = rb_target if rb_target is not None else -1
+            dat.curveTarget = cv_target if cv_target is not None else -1
             pm.send(SERVICE, m)
         except Exception:
             cloudlog.exception("europilot_speedlimitd iteration failed; publishing fail-closed")
@@ -221,6 +237,7 @@ def main():
                 m.euSpeedLimit.source = "none"
                 m.euSpeedLimit.cruiseTarget = -1
                 m.euSpeedLimit.roundaboutTarget = -1
+                m.euSpeedLimit.curveTarget = -1
                 pm.send(SERVICE, m)
             except Exception:
                 cloudlog.exception("europilot_speedlimitd could not publish fail-closed heartbeat")

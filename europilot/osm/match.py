@@ -13,6 +13,7 @@ pose that updates far faster than the gateway refreshes.
 
 import math
 
+from europilot.cruise import COMFORT_DECEL_MS2, START_MARGIN_M, curve_speed_kph
 from europilot.osm.types import Advisory, Road
 from gateway.osm.geo import bearing, point_to_polyline_m, point_to_segment_m
 
@@ -28,6 +29,15 @@ LOOKAHEAD_M = 300.0
 LOOKAHEAD_MAX_HOPS = 8
 LOOKAHEAD_MAX_TURN_DEG = 60.0   # a continuation, not a turn onto a side street
 EARTH_R = 6_371_000.0
+# Map Turn Speed Control (MTSC). The bend radius is derived ON THE DEVICE from the
+# road geometry already in the tile (no gateway field needed): the path ahead is
+# resampled every CURVE_STEP_M and the radius taken as arc / heading change over a
+# CURVE_WINDOW_M window. A 3-point circumradius over a short chord turned ~1 m of
+# node jitter on a motorway into a "133 m bend"; heading change over 40 m doesn't.
+CURVE_LOOKAHEAD_M = 400.0
+CURVE_STEP_M = 5.0
+CURVE_WINDOW_M = 40.0
+CURVE_THRESHOLD_M = 400.0     # gentler than this never needs easing at NL speeds
 
 
 def _undirected_delta(a: float, b: float) -> float:
@@ -226,6 +236,127 @@ def roundabout_ahead(pose: tuple[float, float], heading: float | None, road: Roa
     return None
 
 
+def _along(seq, scum, s):
+    """Lat/lon at arc length s along seq (scum = cumulative metres of seq)."""
+    for i in range(len(seq) - 1):
+        if scum[i + 1] >= s:
+            seg = scum[i + 1] - scum[i]
+            t = 0.0 if seg <= 0 else (s - scum[i]) / seg
+            a, b = seq[i], seq[i + 1]
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    return seq[-1]
+
+
+def _path_ahead(pose, heading, road, roads, max_m):
+    """Lat/lon points of the road ahead of the pose, along the straightest continuation.
+
+    Starts at the pose's foot on the matched road; None without a usable direction.
+    Same continuation rule as roundabout_ahead (oneway respected, no turns > 60 deg).
+    """
+    if heading is None or len(road.points) < 2:
+        return None
+    forward = _travels_forward(road, pose, heading)
+    if forward is None:
+        return None
+    ref, pts, cum = _polyline(road)
+    s_pose, _ = _project(pts, cum, _to_xy(ref, pose))
+    seq = road.points if forward else road.points[::-1]
+    scum = cum if forward else [cum[-1] - c for c in cum[::-1]]
+    s0 = s_pose if forward else cum[-1] - s_pose
+    # Start at the pose's FOOT on the road, not the pose itself: the GPS fix sits a
+    # few metres beside the centreline, and that sideways jump read as a bend.
+    out = [_along(seq, scum, s0)] + [p for p, c in zip(seq, scum, strict=True) if c > s0 + 0.5]
+    dist = scum[-1] - s0
+    idx = _endpoint_index(roads) if roads else {}
+    seen = {road.id}
+    for _ in range(LOOKAHEAD_MAX_HOPS):
+        if dist >= max_m or len(seq) < 2:
+            break
+        end, exit_bearing = seq[-1], bearing(seq[-2], seq[-1])
+        best = None
+        for r, at_start in idx.get(_node_key(end), ()):
+            if r.id in seen or (r.oneway and not at_start):
+                continue
+            rs = r.points if at_start else r.points[::-1]
+            turn = abs((bearing(rs[0], rs[1]) - exit_bearing + 180.0) % 360.0 - 180.0)
+            if turn <= LOOKAHEAD_MAX_TURN_DEG and (best is None or turn < best[0]):
+                best = (turn, r, rs)
+        if best is None:
+            break
+        _, r, seq = best
+        seen.add(r.id)
+        out.extend(seq[1:])
+        dist += _polyline(r)[2][-1]
+    return out
+
+
+def _resample(xy: list, step: float) -> list:
+    """Points every `step` metres along an x/y polyline."""
+    out = [xy[0]]
+    carry = 0.0
+    for (ax, ay), (bx, by) in zip(xy, xy[1:], strict=False):
+        seg = math.hypot(bx - ax, by - ay)
+        t = step - carry
+        while t <= seg:
+            out.append((ax + (bx - ax) * t / seg, ay + (by - ay) * t / seg))
+            t += step
+        carry = (carry + seg) % step if seg > 0 else carry
+    return out
+
+
+def _heading_change(a, b, c, d) -> float:
+    """|turn| in radians between direction a->b and direction c->d."""
+    h1 = math.atan2(b[1] - a[1], b[0] - a[0])
+    h2 = math.atan2(d[1] - c[1], d[0] - c[0])
+    return abs((h2 - h1 + math.pi) % (2 * math.pi) - math.pi)
+
+
+def curve_ahead(pose: tuple[float, float], heading: float | None, road: Road,
+                roads: list[Road] | None) -> tuple[float, int] | None:
+    """(distance_m to where the next sharp bend starts, its tightest radius_m), or None.
+
+    Fail-safe: no heading/direction or nothing tighter than CURVE_THRESHOLD_M within
+    CURVE_LOOKAHEAD_M -> None. Distance is to the START of the bend, so easing is
+    done before the car is in it. A bend we are already in reports distance 0.
+    """
+    path = _path_ahead(pose, heading, road, roads, CURVE_LOOKAHEAD_M)
+    if not path or len(path) < 2:
+        return None
+    ref = path[0]
+    pts = _resample([_to_xy(ref, p) for p in path], CURVE_STEP_M)
+    k = max(2, int(round(CURVE_WINDOW_M / CURVE_STEP_M)))
+    runs: list[tuple[float, float]] = []   # (start_m, tightest radius) per bend
+    start = None
+    tightest = float("inf")
+    for i in range(len(pts) - k + 1):
+        s = i * CURVE_STEP_M
+        r = float("inf")
+        if i < len(pts) - k and s <= CURVE_LOOKAHEAD_M:
+            # direction of the first half-window chord vs the second: chords average
+            # out node jitter that a single 5 m step would turn into a sharp angle
+            h = k // 2
+            dth = _heading_change(pts[i], pts[i + h], pts[i + h], pts[i + k])
+            r = h * CURVE_STEP_M / dth if dth > 1e-6 else float("inf")
+        if r < CURVE_THRESHOLD_M:
+            if start is None:
+                start, tightest = s, r
+            tightest = min(tightest, r)
+        elif start is not None:
+            runs.append((start, tightest))
+            start = None
+    if not runs:
+        return None
+    # The BINDING bend: a gentle one close by or a hairpin further on. Whichever
+    # needs the lowest speed here at a comfortable decel -- v_c^2 + 2*a*(d - margin),
+    # the same envelope cruise.easing_distance_m uses -- which doesn't depend on our
+    # own speed, so the matcher can choose without it.
+    def need(run):
+        v_c = curve_speed_kph(int(round(run[1]))) / 3.6
+        return v_c * v_c + 2.0 * COMFORT_DECEL_MS2 * max(0.0, run[0] - START_MARGIN_M)
+    d, r = min(runs, key=need)
+    return round(d, 1), max(1, int(round(r)))
+
+
 def _nearest_segment_bearing(road: Road, pose: tuple[float, float]) -> float | None:
     pts = road.points
     if len(pts) < 2:
@@ -251,6 +382,7 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
               heading: float | None, roads: list[Road] | None = None) -> Advisory:
     cam = next_camera_ahead(pose, heading, road)
     rb = roundabout_ahead(pose, heading, road, roads)
+    cv = curve_ahead(pose, heading, road, roads)
     return Advisory(
         valid=True,
         road_id=road.id,
@@ -269,6 +401,8 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
         roundabout_distance_m=rb[0] if rb else None,
         roundabout_kind=rb[1] if rb else "",
         roundabout_radius_m=rb[2] if rb else 0,
+        curve_distance_m=cv[0] if cv else None,
+        curve_radius_m=cv[1] if cv else 0,
     )
 
 

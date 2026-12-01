@@ -90,6 +90,7 @@ class LongitudinalPlanner:
     # Europilot: opt-in approach cruise easing (off by default). Read once.
     self._eu_camera_easing = Params().get_bool("EuropilotCameraEasing")
     self._eu_roundabout_easing = Params().get_bool("EuropilotRoundaboutEasing")
+    self._eu_curve_easing = Params().get_bool("EuropilotCurveEasing")
 
   def update(self, sm):
     if len(sm['carControl'].orientationNED) == 3:
@@ -136,7 +137,7 @@ class LongitudinalPlanner:
     # opt-in toggle, so they gate independently.
     # Both toggles off (the default) short-circuits before euSpeedLimit is touched,
     # so the stock path -- and stock test harnesses that pass a plain dict -- is unchanged.
-    eu_easing = self._eu_camera_easing or self._eu_roundabout_easing
+    eu_easing = self._eu_camera_easing or self._eu_roundabout_easing or self._eu_curve_easing
     if (eu_easing and not reset_state and not sm['carState'].gasPressed and sm.valid['euSpeedLimit']
         and eu_fresh(sm.recv_time['euSpeedLimit'], time.monotonic())):
       if self._eu_camera_easing and eu_target_ok(sm['euSpeedLimit'].cruiseTarget):
@@ -146,6 +147,10 @@ class LongitudinalPlanner:
       if (self._eu_roundabout_easing and eu_target_ok(sm['euSpeedLimit'].roundaboutTarget)
           and not sm['carState'].steeringPressed):
         v_cruise = min(v_cruise, sm['euSpeedLimit'].roundaboutTarget * CV.KPH_TO_MS)
+      # Curve easing (MTSC) likewise yields to the driver steering through the bend.
+      if (self._eu_curve_easing and eu_target_ok(sm['euSpeedLimit'].curveTarget)
+          and not sm['carState'].steeringPressed):
+        v_cruise = min(v_cruise, sm['euSpeedLimit'].curveTarget * CV.KPH_TO_MS)
 
     self.mpc.set_weights(prev_accel_constraint, personality=sm['selfdriveState'].personality)
     self.mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)

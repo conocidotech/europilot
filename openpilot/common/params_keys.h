@@ -43,6 +43,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"ExperimentalMode", {PERSISTENT, BOOL, "1"}},
     {"EuropilotCameraEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise near speed cameras
     {"EuropilotRoundaboutEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise approaching roundabouts
+    {"EuropilotCurveEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise approaching sharp bends (MTSC)
     {"EuropilotConfidenceDM", {PERSISTENT, BOOL}},  // opt-in: relax attention timeouts when model confidence is high
     {"FirmwareQueryDone", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, BOOL}},
     {"ForcePowerDown", {PERSISTENT, BOOL}},

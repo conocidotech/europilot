@@ -19,6 +19,8 @@ Design (kept safe and boring):
     ever produce a gentle ease-off, never a hard brake.
 """
 
+import math
+
 # Gentle target deceleration used only to decide WHEN to start easing. The MPC
 # does the real braking and caps it harder (~1.2 m/s2), so this stays a taper.
 COMFORT_DECEL_MS2 = 0.8
@@ -99,4 +101,43 @@ def roundabout_target_kph(*, roundabout_distance_m: float | None, v_ego_kph: flo
         return None
     if roundabout_distance_m <= easing_distance_m(v_ego_kph, comfort_kph):
         return comfort_kph
+    return None
+
+
+# Map Turn Speed Control (MTSC): comfortable cornering speed v = sqrt(a_lat * R).
+# 1.5 m/s2 sits under what the Lexus EPS actually delivered at full torque on
+# route 0000037b (~1.65-2.0 m/s2), so the car can still steer the bend itself.
+CURVE_LAT_ACCEL_MS2 = 1.5
+CURVE_MIN_KPH = 30   # the planner ignores targets below 30 (EU_MIN_TARGET_KPH)
+CURVE_MAX_KPH = 120
+
+
+# A bend on a minor road while we drive faster than such a road ever allows is a
+# wrong road match (route 0000037b: "Noordhoornseweg" matched at 93 km/h on the A4
+# slip road) -- never brake for it.
+MINOR_ROAD_CLASSES = frozenset({"residential", "unclassified", "service", "living_street", "track"})
+MINOR_ROAD_MAX_KPH = 80.0
+
+
+def curve_speed_kph(radius_m: int) -> int:
+    """Comfortable cornering speed for a bend of this radius, rounded to 5 km/h; 0 = none."""
+    if not radius_m or radius_m <= 0:
+        return 0
+    v = math.sqrt(CURVE_LAT_ACCEL_MS2 * radius_m) * 3.6
+    v = max(float(CURVE_MIN_KPH), min(float(CURVE_MAX_KPH), v))
+    return int(round(v / 5.0)) * 5
+
+
+def curve_target_kph(*, curve_distance_m: float | None, curve_radius_m: int,
+                     v_ego_kph: float, road_class: str = "") -> int | None:
+    """km/h to cap cruise at approaching a sharp bend, or None. Same shape as roundabout_target_kph."""
+    if road_class in MINOR_ROAD_CLASSES and v_ego_kph > MINOR_ROAD_MAX_KPH:
+        return None
+    if curve_distance_m is None or curve_distance_m < 0 or curve_distance_m > MAX_TRIGGER_M:
+        return None
+    comfort = curve_speed_kph(curve_radius_m)
+    if comfort <= 0 or v_ego_kph <= comfort + SPEED_HYSTERESIS_KPH:
+        return None
+    if curve_distance_m <= easing_distance_m(v_ego_kph, comfort):
+        return comfort
     return None

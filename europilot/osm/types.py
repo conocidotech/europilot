@@ -67,6 +67,8 @@ class Advisory:
     roundabout_distance_m: float | None = None  # along-road meters to the next roundabout ahead
     roundabout_kind: str = ""                    # "roundabout" | "mini" | "" (none)
     roundabout_radius_m: int = 0                 # ring radius (0 = mini/unknown) -> approach speed
+    curve_distance_m: float | None = None        # along-road meters to the next sharp bend ahead
+    curve_radius_m: int = 0                       # tightest turn radius there (0 = none)
 
     @staticmethod
     def none() -> "Advisory":
