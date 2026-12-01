@@ -5,10 +5,10 @@ from europilot.osm.types import Camera, Road
 
 
 def _road(rid, points, **kw):
-    base = dict(road_class="residential", maxspeed=30, oneway=False, lanes=None,
-               name="Straat", in_residential=True, calming_per_km=0.0,
-               crossing_per_km=0.0, cycleway_left="unknown", cycleway_right="unknown",
-               cyclestreet=False, residential_score=0.8, comfort_speed=30)
+    base = {"road_class": "residential", "maxspeed": 30, "oneway": False, "lanes": None,
+            "name": "Straat", "in_residential": True, "calming_per_km": 0.0,
+            "crossing_per_km": 0.0, "cycleway_left": "unknown", "cycleway_right": "unknown",
+            "cyclestreet": False, "residential_score": 0.8, "comfort_speed": 30}
     base.update(kw)
     return Road(id=rid, points=points, **base)
 
