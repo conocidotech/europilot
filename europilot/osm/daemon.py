@@ -88,6 +88,35 @@ def blinker_side(car_state, recv_time: float, now: float) -> str | None:
     return None
 
 
+# Outermost-lane test on the driving model (route 0000037c, rightmost lane of the
+# A4: right road edge 4.1-5.0 m with std <= 0.8, no lane line beyond the right one,
+# prob <= 0.12; one lane further left the edge sits >= ~8 m away).
+EDGE_MAX_M = 6.5
+EDGE_MAX_STD_M = 1.5
+OUTER_LINE_MAX_PROB = 0.3
+MODEL_STALE_S = 0.5
+
+
+def edge_lanes(md, recv_time: float, now: float) -> frozenset:
+    """Sides ('left'/'right') on which the model sees us in the outermost lane."""
+    if recv_time <= 0 or now - recv_time > MODEL_STALE_S:
+        return frozenset()
+    try:
+        probs = list(md.laneLineProbs)
+        edges = list(md.roadEdges)
+        stds = list(md.roadEdgeStds)
+        if len(probs) < 4 or len(edges) < 2 or len(stds) < 2:
+            return frozenset()
+        out = set()
+        if probs[3] <= OUTER_LINE_MAX_PROB and 0 < edges[1].y[0] <= EDGE_MAX_M and stds[1] <= EDGE_MAX_STD_M:
+            out.add("right")
+        if probs[0] <= OUTER_LINE_MAX_PROB and 0 < -edges[0].y[0] <= EDGE_MAX_M and stds[0] <= EDGE_MAX_STD_M:
+            out.add("left")
+        return frozenset(out)
+    except (IndexError, AttributeError):
+        return frozenset()
+
+
 def main():
     import time
 
@@ -101,8 +130,10 @@ def main():
     client = OsmTileClient()
     pm = messaging.PubMaster([SERVICE])
     # carState only for the turn signal (exit following); optional like the GPS.
-    sm = messaging.SubMaster(list(GPS_SERVICES) + ["carState"],
-                             ignore_alive=["carState"], ignore_avg_freq=["carState"], ignore_valid=["carState"])
+    # carState (turn signal) and modelV2 (outermost lane) only for exit following;
+    # both optional like the GPS.
+    opt = ["carState", "modelV2"]
+    sm = messaging.SubMaster(list(GPS_SERVICES) + opt, ignore_alive=opt, ignore_avg_freq=opt, ignore_valid=opt)
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
     watch = LoopWatch("europilot_osmd", budget_s=3.0 / RATE_HZ)
 
@@ -118,7 +149,8 @@ def main():
             if gps is not None:
                 client.poll(gps.latitude, gps.longitude)   # cold path, non-blocking
                 side = blinker_side(sm["carState"], sm.recv_time["carState"], time.monotonic())
-                advisory = client.match(gps.latitude, gps.longitude, heading_for_match(gps), side)
+                edge = edge_lanes(sm["modelV2"], sm.recv_time["modelV2"], time.monotonic())
+                advisory = client.match(gps.latitude, gps.longitude, heading_for_match(gps), side, edge)
 
             m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euMapAdvisory

@@ -45,6 +45,8 @@ class Road:
     comfort_speed: int | None   # advisory km/h, None to defer to posted
     cameras: tuple[Camera, ...] = field(default_factory=tuple)
     roundabouts: tuple[Roundabout, ...] = field(default_factory=tuple)
+    exit_lanes_right: int = 0   # edge lanes that only lead off (turn:lanes); 0 = none/unknown
+    exit_lanes_left: int = 0
 
 
 @dataclass(frozen=True)

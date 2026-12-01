@@ -91,6 +91,10 @@ def normalize_road(rec: dict) -> dict:
     cameras = [normalize_camera(c) for c in rec.get("cameras", [])]
     if cameras:
         road["cameras"] = sorted(cameras, key=lambda c: (c["point"][0], c["point"][1], c["kind"]))
+    # "Only when present" again, so a tile without exit lanes hashes as before.
+    for key in ("exitLanesRight", "exitLanesLeft"):
+        if _u8(rec.get(key)):
+            road[key] = _u8(rec.get(key))
     # Same "only when present" rule so a roundabout-less tile hashes as before.
     roundabouts = [normalize_roundabout(r) for r in rec.get("roundabouts", [])]
     if roundabouts:
@@ -164,6 +168,8 @@ def to_capnp_bytes(norm: dict, *, generated_at_unix_s: int = 0) -> bytes:
         r.cyclestreet = rn["cyclestreet"]
         r.residentialScore = rn["residentialScore"]
         r.comfortSpeed = rn["comfortSpeed"]
+        r.exitLanesRight = rn.get("exitLanesRight", 0)
+        r.exitLanesLeft = rn.get("exitLanesLeft", 0)
         pts = r.init("points", len(rn["points"]))
         for j, (lat, lon) in enumerate(rn["points"]):
             pts[j].lat = lat
@@ -222,6 +228,8 @@ def from_capnp_bytes(data: bytes) -> dict:
                 "cyclestreet": r.cyclestreet,
                 "residentialScore": r.residentialScore,
                 "comfortSpeed": r.comfortSpeed,
+                "exitLanesRight": r.exitLanesRight,
+                "exitLanesLeft": r.exitLanesLeft,
                 "points": [[p.lat, p.lon] for p in r.points],
                 "cameras": [{"point": [c.point.lat, c.point.lon],
                              "maxspeed": c.maxspeed, "kind": str(c.kind)} for c in r.cameras],

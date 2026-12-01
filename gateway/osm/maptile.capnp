@@ -89,6 +89,11 @@ struct Road {
 
   # roundabouts entered from THIS road (gateway/osm/roundabouts.py)
   roundabouts @16 :List(Roundabout);
+
+  # edge lanes that ONLY lead off this road (turn:lanes, oneways only); 0 = none/unknown.
+  # A car in such a lane is taking the exit -> the device follows it (EUROPILOT-63).
+  exitLanesRight @17 :UInt8;
+  exitLanesLeft @18 :UInt8;
 }
 
 struct MapTile {

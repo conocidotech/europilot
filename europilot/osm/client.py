@@ -168,11 +168,11 @@ class OsmTileClient:
     # --- hot path --------------------------------------------------------
 
     def match(self, lat: float, lon: float, heading: float | None = None,
-              side: str | None = None) -> Advisory:
+              side: str | None = None, edge: frozenset = frozenset()) -> Advisory:
         """Advisory for the current pose. Never blocks; Advisory.none() if no data."""
         tile = tile_of(lat, lon)
         with self._lock:
             roads = self._roads.get(tile)
         if not roads:
             return Advisory.none()
-        return match_pose((lat, lon), heading, roads, side)
+        return match_pose((lat, lon), heading, roads, side, edge)

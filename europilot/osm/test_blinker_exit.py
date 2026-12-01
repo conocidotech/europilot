@@ -3,8 +3,8 @@
 import math
 from types import SimpleNamespace
 
-from europilot.osm.daemon import blinker_side
-from europilot.osm.match import curve_ahead
+from europilot.osm.daemon import blinker_side, edge_lanes
+from europilot.osm.match import curve_ahead, exit_side
 from europilot.osm.test_curve_ahead import HEADING_EAST, _arc, _pt, _road, _straight
 
 
@@ -54,3 +54,35 @@ def test_blinker_side_needs_fresh_single_signal():
   assert blinker_side(cs, 10.0, 11.0) is None                      # stale
   assert blinker_side(SimpleNamespace(leftBlinker=True, rightBlinker=True), 10.0, 10.1) is None  # hazards
   assert blinker_side(cs, 0.0, 10.0) is None                       # never received
+
+
+def _with_exit_lane(road, right=1):
+  from dataclasses import replace
+  return replace(road, exit_lanes_right=right)
+
+
+def test_outermost_exit_lane_follows_without_blinker():
+  main, slip = _exit_layout()
+  main = _with_exit_lane(main)
+  hit = curve_ahead(_pt(50), HEADING_EAST, main, [main, slip], side=exit_side(main, None, frozenset({"right"})))
+  assert hit is not None and hit[1] < 60
+
+
+def test_outermost_lane_without_exit_lane_tag_is_ignored():
+  main, slip = _exit_layout()
+  assert exit_side(main, None, frozenset({"right"})) is None
+
+
+def test_blinker_wins_over_lane():
+  main = _with_exit_lane(_exit_layout()[0])
+  assert exit_side(main, "left", frozenset({"right"})) == "left"
+
+
+def test_edge_lanes_from_model():
+  E = lambda y: SimpleNamespace(y=[y])  # noqa: E731
+  md = SimpleNamespace(laneLineProbs=[0.7, 0.98, 0.99, 0.02], roadEdges=[E(-9.0), E(4.5)], roadEdgeStds=[2.5, 0.5])
+  assert edge_lanes(md, 10.0, 10.1) == frozenset({"right"})
+  md.laneLineProbs = [0.7, 0.98, 0.99, 0.9]   # a lane line further right -> not the outer lane
+  assert edge_lanes(md, 10.0, 10.1) == frozenset()
+  md.laneLineProbs = [0.7, 0.98, 0.99, 0.02]
+  assert edge_lanes(md, 10.0, 11.0) == frozenset()   # stale model

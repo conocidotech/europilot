@@ -66,6 +66,8 @@ def _road(r) -> Road:
         comfort_speed=_none_if_zero(r.comfortSpeed),
         cameras=tuple(_camera(c) for c in r.cameras),
         roundabouts=tuple(_roundabout(rb) for rb in r.roundabouts),
+        exit_lanes_right=r.exitLanesRight,
+        exit_lanes_left=r.exitLanesLeft,
     )
 
 

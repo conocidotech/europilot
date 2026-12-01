@@ -85,15 +85,57 @@ def lanes(tags: dict) -> int | None:
     return int(raw) if raw.isdigit() and int(raw) > 0 else None
 
 
+_EXIT_RIGHT = frozenset({"slight_right", "right", "sharp_right"})
+_EXIT_LEFT = frozenset({"slight_left", "left", "sharp_left"})
+
+
+def exit_lanes(tags: dict) -> tuple[int, int]:
+    """(right, left): how many edge lanes ONLY lead off the road (turn:lanes).
+
+    OSM lists lanes left -> right in the way's direction. An edge lane counts when
+    every value in it is a turn to that side ("slight_right"), never when it is
+    shared with "through"/"none" -- a car in a shared lane may well go straight on.
+    Only on oneways: on a two-way road turn:lanes is ambiguous without :forward.
+    Feeds the device's exit following (EUROPILOT-63): ego in such a lane IS exiting.
+    """
+    if not oneway(tags):
+        return 0, 0
+    raw = str(tags.get("turn:lanes", "")).strip()
+    if not raw:
+        return 0, 0
+    lanes_ = [frozenset(v.strip() for v in lane.split(";")) for lane in raw.split("|")]
+
+    def edge(seq, allowed):
+        n = 0
+        for lane in seq:
+            if lane and lane <= allowed:
+                n += 1
+            else:
+                break
+        return n
+
+    right = edge(reversed(lanes_), _EXIT_RIGHT)
+    left = edge(lanes_, _EXIT_LEFT)
+    if right + left >= len(lanes_):
+        return 0, 0   # every lane turns: a link/ramp itself, nothing to choose
+    return right, left
+
+
 def derive_way(tags: dict) -> dict | None:
     """All tag-derived attributes for a way, or None if it isn't a kept road."""
     cls = road_class(tags)
     if cls is None:
         return None
-    return {
+    out = {
         "roadClass": cls,
         "maxspeed": maxspeed(tags),      # km/h or None
         "oneway": oneway(tags),
         "lanes": lanes(tags),            # int or None
         "name": tags.get("name") or None,
     }
+    right, left = exit_lanes(tags)       # only when present: most roads have none
+    if right:
+        out["exitLanesRight"] = right
+    if left:
+        out["exitLanesLeft"] = left
+    return out

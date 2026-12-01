@@ -34,7 +34,7 @@ EARTH_R = 6_371_000.0
 # resampled every CURVE_STEP_M and the radius taken as arc / heading change over a
 # CURVE_WINDOW_M window. A 3-point circumradius over a short chord turned ~1 m of
 # node jitter on a motorway into a "133 m bend"; heading change over 40 m doesn't.
-CURVE_LOOKAHEAD_M = 400.0
+CURVE_LOOKAHEAD_M = 600.0   # far enough to shed motorway speed before an exit bend
 CURVE_STEP_M = 5.0
 CURVE_WINDOW_M = 40.0
 CURVE_THRESHOLD_M = 400.0
@@ -44,7 +44,7 @@ CURVE_THRESHOLD_M = 400.0
 # the loop were only seen once the car was already on them. A lane change with no
 # branch on that side within BRANCH_MAX_M changes nothing, and a perpendicular
 # side street (> BRANCH_MAX_TURN_DEG) is never taken for a lane change.
-BRANCH_MAX_M = 300.0
+BRANCH_MAX_M = 500.0
 BRANCH_MIN_TURN_DEG = 3.0
 BRANCH_MAX_TURN_DEG = 60.0     # gentler than this never needs easing at NL speeds
 
@@ -448,9 +448,49 @@ def _heading_ok(road: Road, pose: tuple[float, float], heading: float | None) ->
     return _undirected_delta(seg, heading) <= MAX_BEARING_DELTA_DEG
 
 
+_BBOX_CACHE: dict[int, tuple[list, list]] = {}
+
+
+def _bboxes(roads: list[Road]) -> list:
+    """(min_lat, max_lat, min_lon, max_lon) per road; cached per tile road list."""
+    hit = _BBOX_CACHE.get(id(roads))
+    if hit is not None and hit[0] is roads:
+        return hit[1]
+    boxes = []
+    for r in roads:
+        if r.points:
+            la = [p[0] for p in r.points]
+            lo = [p[1] for p in r.points]
+            boxes.append((min(la), max(la), min(lo), max(lo)))
+        else:
+            boxes.append((0.0, -1.0, 0.0, -1.0))
+    if len(_BBOX_CACHE) > 8:
+        _BBOX_CACHE.clear()
+    _BBOX_CACHE[id(roads)] = (roads, boxes)
+    return boxes
+
+
+def exit_side(road: Road, blinker: str | None, edge: frozenset) -> str | None:
+    """Which fork to follow: the turn signal wins; otherwise an exit-only lane we're in.
+
+    `edge` holds the sides on which the model sees us in the outermost lane. If the
+    map says that edge lane ONLY leads off (turn:lanes), we are taking the exit --
+    no signal needed (route 0000037c: the A4 exit was driven unsignalled). A lane
+    that is shared with straight-on never counts.
+    """
+    if blinker in ("left", "right"):
+        return blinker
+    if "right" in edge and road.exit_lanes_right > 0:
+        return "right"
+    if "left" in edge and road.exit_lanes_left > 0:
+        return "left"
+    return None
+
+
 def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
               heading: float | None, roads: list[Road] | None = None,
-              side: str | None = None) -> Advisory:
+              side: str | None = None, edge: frozenset = frozenset()) -> Advisory:
+    side = exit_side(road, side, edge)
     cam = next_camera_ahead(pose, heading, road)
     rb = roundabout_ahead(pose, heading, road, roads)
     cv = curve_ahead(pose, heading, road, roads, side)
@@ -478,12 +518,17 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
 
 
 def match(pose: tuple[float, float], heading: float | None, roads: list[Road],
-          side: str | None = None) -> Advisory:
+          side: str | None = None, edge: frozenset = frozenset()) -> Advisory:
     """Best road for a (lat, lon) pose and heading, or Advisory.none()."""
     best: Road | None = None
     best_d = MAX_LATERAL_M
-    for road in roads:
-        if not road.points:
+    lat, lon = pose
+    m_lat = MAX_LATERAL_M / 111_000.0
+    m_lon = m_lat / max(0.2, math.cos(math.radians(lat)))
+    for road, (la0, la1, lo0, lo1) in zip(roads, _bboxes(roads), strict=True):
+        # cheap box test first: the exact distance below over ~50k roads per cycle
+        # cost ~0.2 s on its own, most of the 4 Hz budget
+        if not road.points or lat < la0 - m_lat or lat > la1 + m_lat or lon < lo0 - m_lon or lon > lo1 + m_lon:
             continue
         d = point_to_polyline_m(pose, road.points)
         if d > best_d:
@@ -491,4 +536,4 @@ def match(pose: tuple[float, float], heading: float | None, roads: list[Road],
         if not _heading_ok(road, pose, heading):
             continue
         best, best_d = road, d
-    return _advisory(best, best_d, pose, heading, roads, side) if best is not None else Advisory.none()
+    return _advisory(best, best_d, pose, heading, roads, side, edge) if best is not None else Advisory.none()
