@@ -37,7 +37,16 @@ EARTH_R = 6_371_000.0
 CURVE_LOOKAHEAD_M = 400.0
 CURVE_STEP_M = 5.0
 CURVE_WINDOW_M = 40.0
-CURVE_THRESHOLD_M = 400.0     # gentler than this never needs easing at NL speeds
+CURVE_THRESHOLD_M = 400.0
+# Turn signal follows the exit. With the blinker on, the path ahead takes the
+# first way that BRANCHES OFF on that side (a slip road leaves a motorway at a
+# shallow angle) instead of going straight on -- route 0000037c: the A4 exit and
+# the loop were only seen once the car was already on them. A lane change with no
+# branch on that side within BRANCH_MAX_M changes nothing, and a perpendicular
+# side street (> BRANCH_MAX_TURN_DEG) is never taken for a lane change.
+BRANCH_MAX_M = 300.0
+BRANCH_MIN_TURN_DEG = 3.0
+BRANCH_MAX_TURN_DEG = 60.0     # gentler than this never needs easing at NL speeds
 
 
 def _undirected_delta(a: float, b: float) -> float:
@@ -172,6 +181,47 @@ def _endpoint_index(roads: list[Road]) -> dict:
     return idx
 
 
+_NODE_CACHE: dict[int, tuple[list, dict]] = {}
+
+
+def _node_index(roads: list[Road]) -> dict:
+    """node -> [(road, i)] for EVERY node: an exit can leave a way mid-way."""
+    hit = _NODE_CACHE.get(id(roads))
+    if hit is not None and hit[0] is roads:
+        return hit[1]
+    idx: dict = {}
+    for r in roads:
+        for i, p in enumerate(r.points):
+            idx.setdefault(_node_key(p), []).append((r, i))
+    if len(_NODE_CACHE) > 8:
+        _NODE_CACHE.clear()
+    _NODE_CACHE[id(roads)] = (roads, idx)
+    return idx
+
+
+def _branch(node, in_bearing: float, side: str, exclude: set, roads: list[Road]):
+    """Point sequence of the way leaving `node` toward `side`, or None.
+
+    Signed turn vs. the incoming direction: right = clockwise (+). Only a shallow
+    fork (BRANCH_MIN..MAX_TURN_DEG) on the blinker side counts; oneways respected.
+    """
+    best = None
+    for r, i in _node_index(roads).get(_node_key(node), ()):
+        if r.id in exclude:
+            continue
+        seqs = []
+        if i < len(r.points) - 1:
+            seqs.append(r.points[i:])
+        if i > 0 and not r.oneway:
+            seqs.append(r.points[i::-1])
+        for seq in seqs:
+            turn = (bearing(seq[0], seq[1]) - in_bearing + 180.0) % 360.0 - 180.0
+            signed = turn if side == "right" else -turn
+            if BRANCH_MIN_TURN_DEG <= signed <= BRANCH_MAX_TURN_DEG and (best is None or signed < best[0]):
+                best = (signed, r, seq)
+    return best
+
+
 def _polyline(road: Road):
     ref = road.points[0]
     pts = [_to_xy(ref, p) for p in road.points]
@@ -247,11 +297,37 @@ def _along(seq, scum, s):
     return seq[-1]
 
 
-def _path_ahead(pose, heading, road, roads, max_m):
-    """Lat/lon points of the road ahead of the pose, along the straightest continuation.
+def _continue(out: list, seen: set, dist: float, roads, max_m: float) -> list:
+    """Extend `out` along the straightest continuation until max_m (oneway respected)."""
+    idx = _endpoint_index(roads) if roads else {}
+    for _ in range(LOOKAHEAD_MAX_HOPS):
+        if dist >= max_m or len(out) < 2:
+            break
+        end, exit_bearing = out[-1], bearing(out[-2], out[-1])
+        best = None
+        for r, at_start in idx.get(_node_key(end), ()):
+            if r.id in seen or (r.oneway and not at_start):
+                continue
+            rs = r.points if at_start else r.points[::-1]
+            turn = abs((bearing(rs[0], rs[1]) - exit_bearing + 180.0) % 360.0 - 180.0)
+            if turn <= LOOKAHEAD_MAX_TURN_DEG and (best is None or turn < best[0]):
+                best = (turn, r, rs)
+        if best is None:
+            break
+        _, r, rs = best
+        seen.add(r.id)
+        out = out + list(rs[1:])
+        dist += _polyline(r)[2][-1]
+    return out
 
-    Starts at the pose's foot on the matched road; None without a usable direction.
-    Same continuation rule as roundabout_ahead (oneway respected, no turns > 60 deg).
+
+def _path_ahead(pose, heading, road, roads, max_m, side: str | None = None):
+    """Lat/lon points of the road ahead of the pose.
+
+    Starts at the pose's foot on the matched road and follows the straightest
+    continuation (as roundabout_ahead does). With `side` ("left"/"right", the turn
+    signal) it instead takes the first shallow fork on that side within
+    BRANCH_MAX_M; no such fork -> the same straight-on path. None without direction.
     """
     if heading is None or len(road.points) < 2:
         return None
@@ -266,27 +342,21 @@ def _path_ahead(pose, heading, road, roads, max_m):
     # Start at the pose's FOOT on the road, not the pose itself: the GPS fix sits a
     # few metres beside the centreline, and that sideways jump read as a bend.
     out = [_along(seq, scum, s0)] + [p for p, c in zip(seq, scum, strict=True) if c > s0 + 0.5]
-    dist = scum[-1] - s0
-    idx = _endpoint_index(roads) if roads else {}
     seen = {road.id}
-    for _ in range(LOOKAHEAD_MAX_HOPS):
-        if dist >= max_m or len(seq) < 2:
+    out = _continue(out, seen, scum[-1] - s0, roads, max_m)
+    if side not in ("left", "right") or not roads:
+        return out
+    d = 0.0
+    for k in range(1, len(out)):
+        d += math.dist(_to_xy(out[0], out[k - 1]), _to_xy(out[0], out[k]))
+        if d > BRANCH_MAX_M:
             break
-        end, exit_bearing = seq[-1], bearing(seq[-2], seq[-1])
-        best = None
-        for r, at_start in idx.get(_node_key(end), ()):
-            if r.id in seen or (r.oneway and not at_start):
-                continue
-            rs = r.points if at_start else r.points[::-1]
-            turn = abs((bearing(rs[0], rs[1]) - exit_bearing + 180.0) % 360.0 - 180.0)
-            if turn <= LOOKAHEAD_MAX_TURN_DEG and (best is None or turn < best[0]):
-                best = (turn, r, rs)
-        if best is None:
-            break
-        _, r, seq = best
-        seen.add(r.id)
-        out.extend(seq[1:])
-        dist += _polyline(r)[2][-1]
+        br = _branch(out[k], bearing(out[k - 1], out[k]), side, seen, roads)
+        if br is not None:
+            _, r, rs = br
+            seen.add(r.id)
+            branched = out[:k + 1] + list(rs[1:])
+            return _continue(branched, seen, d + _polyline(r)[2][-1], roads, max_m)
     return out
 
 
@@ -312,14 +382,14 @@ def _heading_change(a, b, c, d) -> float:
 
 
 def curve_ahead(pose: tuple[float, float], heading: float | None, road: Road,
-                roads: list[Road] | None) -> tuple[float, int] | None:
+                roads: list[Road] | None, side: str | None = None) -> tuple[float, int] | None:
     """(distance_m to where the next sharp bend starts, its tightest radius_m), or None.
 
     Fail-safe: no heading/direction or nothing tighter than CURVE_THRESHOLD_M within
     CURVE_LOOKAHEAD_M -> None. Distance is to the START of the bend, so easing is
     done before the car is in it. A bend we are already in reports distance 0.
     """
-    path = _path_ahead(pose, heading, road, roads, CURVE_LOOKAHEAD_M)
+    path = _path_ahead(pose, heading, road, roads, CURVE_LOOKAHEAD_M, side)
     if not path or len(path) < 2:
         return None
     ref = path[0]
@@ -379,10 +449,11 @@ def _heading_ok(road: Road, pose: tuple[float, float], heading: float | None) ->
 
 
 def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
-              heading: float | None, roads: list[Road] | None = None) -> Advisory:
+              heading: float | None, roads: list[Road] | None = None,
+              side: str | None = None) -> Advisory:
     cam = next_camera_ahead(pose, heading, road)
     rb = roundabout_ahead(pose, heading, road, roads)
-    cv = curve_ahead(pose, heading, road, roads)
+    cv = curve_ahead(pose, heading, road, roads, side)
     return Advisory(
         valid=True,
         road_id=road.id,
@@ -406,7 +477,8 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
     )
 
 
-def match(pose: tuple[float, float], heading: float | None, roads: list[Road]) -> Advisory:
+def match(pose: tuple[float, float], heading: float | None, roads: list[Road],
+          side: str | None = None) -> Advisory:
     """Best road for a (lat, lon) pose and heading, or Advisory.none()."""
     best: Road | None = None
     best_d = MAX_LATERAL_M
@@ -419,4 +491,4 @@ def match(pose: tuple[float, float], heading: float | None, roads: list[Road]) -
         if not _heading_ok(road, pose, heading):
             continue
         best, best_d = road, d
-    return _advisory(best, best_d, pose, heading, roads) if best is not None else Advisory.none()
+    return _advisory(best, best_d, pose, heading, roads, side) if best is not None else Advisory.none()

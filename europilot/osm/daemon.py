@@ -74,6 +74,20 @@ def heading_for_match(gps):
         return None
     return gps.bearingDeg
 
+BLINKER_STALE_S = 0.5
+
+
+def blinker_side(car_state, recv_time: float, now: float) -> str | None:
+    """'left'/'right' while exactly one turn signal is on and carState is fresh."""
+    if recv_time <= 0 or now - recv_time > BLINKER_STALE_S:
+        return None
+    if car_state.rightBlinker and not car_state.leftBlinker:
+        return "right"
+    if car_state.leftBlinker and not car_state.rightBlinker:
+        return "left"
+    return None
+
+
 def main():
     import time
 
@@ -86,7 +100,9 @@ def main():
 
     client = OsmTileClient()
     pm = messaging.PubMaster([SERVICE])
-    sm = messaging.SubMaster(list(GPS_SERVICES))
+    # carState only for the turn signal (exit following); optional like the GPS.
+    sm = messaging.SubMaster(list(GPS_SERVICES) + ["carState"],
+                             ignore_alive=["carState"], ignore_avg_freq=["carState"], ignore_valid=["carState"])
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
     watch = LoopWatch("europilot_osmd", budget_s=3.0 / RATE_HZ)
 
@@ -101,7 +117,8 @@ def main():
             gps = ego_fix(sm)
             if gps is not None:
                 client.poll(gps.latitude, gps.longitude)   # cold path, non-blocking
-                advisory = client.match(gps.latitude, gps.longitude, heading_for_match(gps))
+                side = blinker_side(sm["carState"], sm.recv_time["carState"], time.monotonic())
+                advisory = client.match(gps.latitude, gps.longitude, heading_for_match(gps), side)
 
             m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euMapAdvisory
