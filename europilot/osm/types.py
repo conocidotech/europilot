@@ -27,6 +27,14 @@ class Roundabout:
 
 
 @dataclass(frozen=True)
+class Bump:
+    """A vertical traffic-calming point on a road (verkeersdrempel)."""
+    lat: float
+    lon: float
+    kind: str                   # "hump" | "bump" | "table" | "cushion" | "other"
+
+
+@dataclass(frozen=True)
 class Road:
     id: int
     road_class: str
@@ -45,6 +53,7 @@ class Road:
     comfort_speed: int | None   # advisory km/h, None to defer to posted
     cameras: tuple[Camera, ...] = field(default_factory=tuple)
     roundabouts: tuple[Roundabout, ...] = field(default_factory=tuple)
+    bumps: tuple[Bump, ...] = field(default_factory=tuple)
     exit_lanes_right: int = 0   # edge lanes that only lead off (turn:lanes); 0 = none/unknown
     exit_lanes_left: int = 0
 
@@ -69,6 +78,8 @@ class Advisory:
     roundabout_distance_m: float | None = None  # along-road meters to the next roundabout ahead
     roundabout_kind: str = ""                    # "roundabout" | "mini" | "" (none)
     roundabout_radius_m: int = 0                 # ring radius (0 = mini/unknown) -> approach speed
+    bump_distance_m: float | None = None         # along-road meters to the next speed bump ahead
+    bump_kind: str = ""                          # "hump" | "bump" | ... | "" (none)
     curve_distance_m: float | None = None        # along-road meters to the next sharp bend ahead
     curve_radius_m: int = 0                       # tightest turn radius there (0 = none)
 

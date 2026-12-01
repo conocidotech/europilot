@@ -22,7 +22,11 @@ from europilot.advisories import mandatory_speed, advisory_speed
 from europilot.cruise import (
     cruise_target_kph,
     curve_target_kph,
+    BUMP_ARM_M,
+    BUMP_PASS_HOLD_M,
     RoundaboutExitHold,
+    bump_comfort_kph,
+    bump_target_kph,
     roundabout_approach_kph,
     roundabout_target_kph,
 )
@@ -133,6 +137,7 @@ def main():
     rsa_seen = 0.0
     osm_held = OsmHold()
     rb_hold = RoundaboutExitHold()
+    bump_hold = RoundaboutExitHold(hold_m=BUMP_PASS_HOLD_M, arm_m=BUMP_ARM_M)
     prev_now: float | None = None
 
     def fresh(svc: str, now: float) -> bool:
@@ -170,6 +175,8 @@ def main():
             rb_radius = 0
             cv_distance = None
             cv_radius = 0
+            bp_distance = None
+            bp_kind = ""
             if fresh("euMapAdvisory", now):
                 adv = sm["euMapAdvisory"]
                 if adv.valid:
@@ -183,6 +190,9 @@ def main():
                         rb_distance = adv.roundaboutDistance
                         rb_kind = adv.roundaboutKind
                         rb_radius = adv.roundaboutRadiusM if adv.roundaboutRadiusM > 0 else 0
+                    if adv.bumpDistance >= 0:
+                        bp_distance = adv.bumpDistance
+                        bp_kind = adv.bumpKind
                     if adv.curveDistance >= 0 and adv.curveRadiusM > 0:
                         cv_distance = adv.curveDistance
                         cv_radius = adv.curveRadiusM
@@ -220,6 +230,16 @@ def main():
                 roundabout_distance_m=rb_distance, comfort_kph=rb_comfort, v_ego_kph=v_ego_kph,
                 dt_s=(now - prev_now) if prev_now is not None else 0.0, approach_target=rb_target,
             )
+            # Speed bumps: same ease-in, held as a cap until just past the bump.
+            bp_comfort = bump_comfort_kph(bp_kind)
+            if limit and limit > 0:
+                bp_comfort = min(bp_comfort, limit)
+            bp_target = bump_target_kph(bump_distance_m=bp_distance, v_ego_kph=v_ego_kph,
+                                        kind=bp_kind, limit_kph=limit)
+            bp_target = bump_hold.update(
+                roundabout_distance_m=bp_distance, comfort_kph=bp_comfort, v_ego_kph=v_ego_kph,
+                dt_s=(now - prev_now) if prev_now is not None else 0.0, approach_target=bp_target,
+            )
             prev_now = now
 
             cv_target = curve_target_kph(
@@ -236,6 +256,7 @@ def main():
             dat.cruiseTarget = cam_target if cam_target is not None else -1
             dat.roundaboutTarget = rb_target if rb_target is not None else -1
             dat.curveTarget = cv_target if cv_target is not None else -1
+            dat.bumpTarget = bp_target if bp_target is not None else -1
             pm.send(SERVICE, m)
         except Exception:
             cloudlog.exception("europilot_speedlimitd iteration failed; publishing fail-closed")
@@ -247,6 +268,7 @@ def main():
                 m.euSpeedLimit.cruiseTarget = -1
                 m.euSpeedLimit.roundaboutTarget = -1
                 m.euSpeedLimit.curveTarget = -1
+                m.euSpeedLimit.bumpTarget = -1
                 pm.send(SERVICE, m)
             except Exception:
                 cloudlog.exception("europilot_speedlimitd could not publish fail-closed heartbeat")

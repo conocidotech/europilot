@@ -21,6 +21,8 @@ MAX_LATERAL_M = 20.0          # must be this close to count as "on" the road
 MAX_BEARING_DELTA_DEG = 45.0  # heading vs road direction, undirected
 CAMERA_MAX_OFFSET_M = 30.0    # a camera must project this close to the road to count
 ROUNDABOUT_MAX_OFFSET_M = 20.0  # an entry node sits on the road, so keep this tight
+BUMP_MAX_OFFSET_M = 8.0         # a bump node is ON the carriageway: a parallel street's is not ours
+BUMP_LOOKAHEAD_M = 200.0        # enough to shed 50 -> 15 km/h comfortably, not a whole street
 # Roundabout look-ahead across connected ways. A city way usually ends at the next
 # junction, and the roundabout hangs off the NEXT way -- looking only along the
 # current way found it at 13-31 m on the road (too late to ease). Follow the way
@@ -286,6 +288,70 @@ def roundabout_ahead(pose: tuple[float, float], heading: float | None, road: Roa
     return None
 
 
+def bump_ahead(pose: tuple[float, float], heading: float | None, road: Road,
+               roads: list[Road] | None) -> tuple[float, str] | None:
+    """(distance_m, kind) of the nearest speed bump ahead: this way, then straight on.
+
+    Same walk and fail-safes as roundabout_ahead -- no heading, no direction, a
+    dead end, only sharp turns or nothing within BUMP_LOOKAHEAD_M -> None.
+    """
+    if heading is None or len(road.points) < 2:
+        return None
+    forward = _travels_forward(road, pose, heading)
+    if forward is None:
+        return None
+    ref, pts, cum = _polyline(road)
+    s_pose, _ = _project(pts, cum, _to_xy(ref, pose))
+
+    def on_way(r, rref, rpts, rcum, origin, fwd):
+        best = None
+        for b in r.bumps:
+            s_b, off = _project(rpts, rcum, _to_xy(rref, (b.lat, b.lon)))
+            if off > BUMP_MAX_OFFSET_M:
+                continue
+            along = (s_b - origin) if fwd else (origin - s_b)
+            if along <= 0:
+                continue
+            if best is None or along < best[0]:
+                best = (along, b.kind)
+        return best
+
+    here = on_way(road, ref, pts, cum, s_pose, forward)
+    if here is not None:
+        return (round(here[0], 1), here[1]) if here[0] <= BUMP_LOOKAHEAD_M else None
+    if not roads:
+        return None
+    dist = (cum[-1] - s_pose) if forward else s_pose
+    pts_ll = road.points if forward else road.points[::-1]
+    end, exit_bearing = pts_ll[-1], bearing(pts_ll[-2], pts_ll[-1])
+    idx = _endpoint_index(roads)
+    seen = {road.id}
+    for _ in range(LOOKAHEAD_MAX_HOPS):
+        if dist > BUMP_LOOKAHEAD_M:
+            return None
+        best = None
+        for r, at_start in idx.get(_node_key(end), ()):
+            if r.id in seen or (r.oneway and not at_start):
+                continue
+            seq = r.points if at_start else r.points[::-1]
+            turn = abs((bearing(seq[0], seq[1]) - exit_bearing + 180.0) % 360.0 - 180.0)
+            if turn <= LOOKAHEAD_MAX_TURN_DEG and (best is None or turn < best[0]):
+                best = (turn, r, at_start, seq)
+        if best is None:
+            return None
+        _, r, at_start, seq = best
+        seen.add(r.id)
+        rref, rpts, rcum = _polyline(r)
+        # A bump exactly on the junction node counts (along >= 0 from the way start).
+        found = on_way(r, rref, rpts, rcum, -1e-6 if at_start else rcum[-1] + 1e-6, at_start)
+        if found is not None:
+            total = dist + found[0]
+            return (round(total, 1), found[1]) if total <= BUMP_LOOKAHEAD_M else None
+        dist += rcum[-1]
+        end, exit_bearing = seq[-1], bearing(seq[-2], seq[-1])
+    return None
+
+
 def _along(seq, scum, s):
     """Lat/lon at arc length s along seq (scum = cumulative metres of seq)."""
     for i in range(len(seq) - 1):
@@ -494,6 +560,7 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
     cam = next_camera_ahead(pose, heading, road)
     rb = roundabout_ahead(pose, heading, road, roads)
     cv = curve_ahead(pose, heading, road, roads, side)
+    bp = bump_ahead(pose, heading, road, roads)
     return Advisory(
         valid=True,
         road_id=road.id,
@@ -514,6 +581,8 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
         roundabout_radius_m=rb[2] if rb else 0,
         curve_distance_m=cv[0] if cv else None,
         curve_radius_m=cv[1] if cv else 0,
+        bump_distance_m=bp[0] if bp else None,
+        bump_kind=bp[1] if bp else "",
     )
 
 

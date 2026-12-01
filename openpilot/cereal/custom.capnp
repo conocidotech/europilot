@@ -95,6 +95,10 @@ struct MapAdvisory @0xaedffd8f31e7b55d {
   curveDistance @17 :Float32;      # along-road meters to where it starts; -1 none ahead
   curveRadiusM @18 :Int16;         # tightest turn radius in m (0 none)
 
+  # Next speed bump ahead on the matched road (advisory, OSM traffic_calming).
+  bumpDistance @19 :Float32;       # along-road meters to it; -1 none ahead
+  bumpKind @20 :Text;              # "hump" | "bump" | "table" | "cushion" | "other" | "" none
+
   # Three-valued on purpose: unknown is NOT absent (no tag and no parallel path
   # seen), carried through from the tile so the device never reads silence as
   # "no bike path here".
@@ -130,6 +134,7 @@ struct SpeedLimit @0xda96579883444c35 {
   cruiseTarget @4 :Int16;     # km/h to cap cruise at near a camera; -1 = no easing
   roundaboutTarget @5 :Int16; # km/h to cap cruise at near a roundabout; -1 = no easing
   curveTarget @6 :Int16;      # km/h to cap cruise at near a sharp bend; -1 = no easing
+  bumpTarget @7 :Int16;       # km/h to cap cruise at over a speed bump; -1 = no easing
 
   # Ordered roughly by authority/currency. Append new sources; never renumber.
   enum Source {

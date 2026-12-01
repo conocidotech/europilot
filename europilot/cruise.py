@@ -145,6 +145,29 @@ def roundabout_target_kph(*, roundabout_distance_m: float | None, v_ego_kph: flo
     return None
 
 
+# Speed bumps (verkeersdrempels, OSM traffic_calming). Comfortable speed OVER the
+# bump per kind -- route 0000037c went over humps at 25-30 km/h ("veel te hard
+# over de hobbel"). Eased like a roundabout, then held as a cap until just past
+# the bump so the car doesn't pick up speed on the last metres.
+BUMP_KPH = {"hump": 20, "bump": 15, "table": 25, "cushion": 25, "other": 20}
+BUMP_ARM_M = 15.0
+BUMP_PASS_HOLD_M = 8.0
+
+
+def bump_comfort_kph(kind: str) -> int:
+    return BUMP_KPH.get(kind, BUMP_KPH["other"])
+
+
+def bump_target_kph(*, bump_distance_m: float | None, v_ego_kph: float, kind: str,
+                    limit_kph: int | None = None) -> int | None:
+    """km/h to cap cruise at approaching a speed bump, or None. Same shape as roundabout_target_kph."""
+    comfort = bump_comfort_kph(kind)
+    if limit_kph and limit_kph > 0:
+        comfort = min(comfort, limit_kph)
+    return roundabout_target_kph(roundabout_distance_m=bump_distance_m, v_ego_kph=v_ego_kph,
+                                 comfort_kph=comfort)
+
+
 # Map Turn Speed Control (MTSC): comfortable cornering speed v = sqrt(a_lat * R).
 # 1.5 m/s2 sits under what the Lexus EPS actually delivered at full torque on
 # route 0000037b (~1.65-2.0 m/s2), so the car can still steer the bend itself.

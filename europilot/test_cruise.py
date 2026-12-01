@@ -98,3 +98,24 @@ def test_hold_never_raises_a_lower_approach_target():
     h = RoundaboutExitHold()
     _drive(h, [(10.0, None), (1.0, None), (None, None)], comfort=30)
     assert _drive(h, [(80.0, 20)], comfort=30) == [20]
+
+
+# --- speed bumps ---
+
+from europilot.cruise import BUMP_KPH, bump_comfort_kph, bump_target_kph
+
+
+def test_bump_comfort_per_kind():
+    assert bump_comfort_kph("bump") < bump_comfort_kph("hump") < bump_comfort_kph("table")
+    assert bump_comfort_kph("weird") == BUMP_KPH["other"]
+
+
+def test_bump_target_eases_in_time_and_only_when_faster():
+    assert bump_target_kph(bump_distance_m=40.0, v_ego_kph=30.0, kind="hump") == 20
+    assert bump_target_kph(bump_distance_m=500.0, v_ego_kph=30.0, kind="hump") is None
+    assert bump_target_kph(bump_distance_m=40.0, v_ego_kph=18.0, kind="hump") is None
+    assert bump_target_kph(bump_distance_m=None, v_ego_kph=30.0, kind="hump") is None
+
+
+def test_bump_target_never_above_the_limit():
+    assert bump_target_kph(bump_distance_m=40.0, v_ego_kph=40.0, kind="table", limit_kph=15) == 15

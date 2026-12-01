@@ -20,6 +20,8 @@ EU_MIN_TARGET_KPH = 30
 # ROUNDABOUT_MINI_KPH); with the 30 floor every small-roundabout target was
 # silently dropped (route 0000037c). Still a floor, just the roundabout's own.
 EU_MIN_ROUNDABOUT_KPH = 20
+# Speed bumps are taken at 15-25 km/h (europilot.cruise BUMP_KPH); their own floor.
+EU_MIN_BUMP_KPH = 15
 
 
 def eu_target_ok(target_kph, floor_kph: float = EU_MIN_TARGET_KPH) -> bool:
@@ -94,6 +96,7 @@ class LongitudinalPlanner:
     # Europilot: opt-in approach cruise easing (off by default). Read once.
     self._eu_camera_easing = Params().get_bool("EuropilotCameraEasing")
     self._eu_roundabout_easing = Params().get_bool("EuropilotRoundaboutEasing")
+    self._eu_bump_easing = Params().get_bool("EuropilotBumpEasing")
     self._eu_curve_easing = Params().get_bool("EuropilotCurveEasing")
 
   def update(self, sm):
@@ -141,7 +144,7 @@ class LongitudinalPlanner:
     # opt-in toggle, so they gate independently.
     # Both toggles off (the default) short-circuits before euSpeedLimit is touched,
     # so the stock path -- and stock test harnesses that pass a plain dict -- is unchanged.
-    eu_easing = self._eu_camera_easing or self._eu_roundabout_easing or self._eu_curve_easing
+    eu_easing = self._eu_camera_easing or self._eu_roundabout_easing or self._eu_curve_easing or self._eu_bump_easing
     if (eu_easing and not reset_state and not sm['carState'].gasPressed and sm.valid['euSpeedLimit']
         and eu_fresh(sm.recv_time['euSpeedLimit'], time.monotonic())):
       if self._eu_camera_easing and eu_target_ok(sm['euSpeedLimit'].cruiseTarget):
@@ -155,6 +158,10 @@ class LongitudinalPlanner:
       if (self._eu_curve_easing and eu_target_ok(sm['euSpeedLimit'].curveTarget)
           and not sm['carState'].steeringPressed):
         v_cruise = min(v_cruise, sm['euSpeedLimit'].curveTarget * CV.KPH_TO_MS)
+      # Speed bumps likewise; a cap, so it never brakes below what the model chose.
+      if (self._eu_bump_easing and eu_target_ok(sm['euSpeedLimit'].bumpTarget, EU_MIN_BUMP_KPH)
+          and not sm['carState'].steeringPressed):
+        v_cruise = min(v_cruise, sm['euSpeedLimit'].bumpTarget * CV.KPH_TO_MS)
 
     self.mpc.set_weights(prev_accel_constraint, personality=sm['selfdriveState'].personality)
     self.mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)

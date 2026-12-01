@@ -87,3 +87,11 @@ def test_speedlimitd_wires_the_roundabout_exit_hold():
     import europilot.speed_limit as sl
     src = inspect.getsource(sl.main)
     assert "rb_hold.update(" in src and "approach_target=rb_target" in src
+
+
+def test_speedlimitd_publishes_the_bump_target():
+    import inspect
+    import europilot.speed_limit as sl
+    src = inspect.getsource(sl.main)
+    assert "dat.bumpTarget" in src and "bump_hold.update(" in src
+    assert "m.euSpeedLimit.bumpTarget = -1" in src   # fail-closed heartbeat too
