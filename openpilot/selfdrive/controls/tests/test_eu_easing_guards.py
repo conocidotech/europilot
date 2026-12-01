@@ -2,7 +2,7 @@
 import ast
 from pathlib import Path
 
-from openpilot.selfdrive.controls.lib.longitudinal_planner import EU_MIN_TARGET_KPH, EU_STALE_S, eu_fresh, eu_target_ok
+from openpilot.selfdrive.controls.lib.longitudinal_planner import EU_MIN_ROUNDABOUT_KPH, EU_MIN_TARGET_KPH, EU_STALE_S, eu_fresh, eu_target_ok
 
 SELFDRIVED = Path(__file__).resolve().parents[2] / "selfdrived" / "selfdrived.py"
 PROCESS_CONFIG = Path(__file__).resolve().parents[3] / "system" / "manager" / "process_config.py"
@@ -14,6 +14,15 @@ def test_low_target_is_ignored():
   assert not eu_target_ok(EU_MIN_TARGET_KPH - 1)
   assert eu_target_ok(EU_MIN_TARGET_KPH)
   assert eu_target_ok(50)
+
+
+def test_roundabout_has_its_own_lower_floor():
+  from europilot.cruise import ROUNDABOUT_MINI_KPH, ROUNDABOUT_SMALL_KPH
+  assert not eu_target_ok(ROUNDABOUT_MINI_KPH)          # the generic floor would drop it ...
+  assert eu_target_ok(ROUNDABOUT_MINI_KPH, EU_MIN_ROUNDABOUT_KPH)   # ... the roundabout's does not
+  assert eu_target_ok(ROUNDABOUT_SMALL_KPH, EU_MIN_ROUNDABOUT_KPH)
+  assert not eu_target_ok(EU_MIN_ROUNDABOUT_KPH - 1, EU_MIN_ROUNDABOUT_KPH)
+  assert not eu_target_ok(-1, EU_MIN_ROUNDABOUT_KPH)
 
 
 def test_stale_speed_limit_is_ignored():

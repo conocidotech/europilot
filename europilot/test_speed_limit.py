@@ -80,3 +80,10 @@ def test_cruise_target_field_exists_on_the_schema():
     m.cruiseTarget = 80   # raises if the field is missing/misnumbered
     with schema.SpeedLimit.from_bytes(m.to_bytes()) as r:
         assert r.cruiseTarget == 80
+
+
+def test_speedlimitd_wires_the_roundabout_exit_hold():
+    import inspect
+    import europilot.speed_limit as sl
+    src = inspect.getsource(sl.main)
+    assert "rb_hold.update(" in src and "approach_target=rb_target" in src

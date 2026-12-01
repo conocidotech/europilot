@@ -22,6 +22,7 @@ from europilot.advisories import mandatory_speed, advisory_speed
 from europilot.cruise import (
     cruise_target_kph,
     curve_target_kph,
+    RoundaboutExitHold,
     roundabout_approach_kph,
     roundabout_target_kph,
 )
@@ -131,6 +132,8 @@ def main():
     rsa_limit: int | None = None
     rsa_seen = 0.0
     osm_held = OsmHold()
+    rb_hold = RoundaboutExitHold()
+    prev_now: float | None = None
 
     def fresh(svc: str, now: float) -> bool:
         return sm.valid[svc] and sm.recv_frame[svc] > 0 and (now - sm.recv_time[svc]) <= INPUT_STALE_S
@@ -212,6 +215,12 @@ def main():
                 roundabout_distance_m=rb_distance, v_ego_kph=v_ego_kph,
                 comfort_kph=rb_comfort,
             )
+            # ... and keep that comfort speed as a cap through the ring and the exit.
+            rb_target = rb_hold.update(
+                roundabout_distance_m=rb_distance, comfort_kph=rb_comfort, v_ego_kph=v_ego_kph,
+                dt_s=(now - prev_now) if prev_now is not None else 0.0, approach_target=rb_target,
+            )
+            prev_now = now
 
             cv_target = curve_target_kph(
                 curve_distance_m=cv_distance, curve_radius_m=cv_radius, v_ego_kph=v_ego_kph,

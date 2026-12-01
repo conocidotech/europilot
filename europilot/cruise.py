@@ -85,6 +85,47 @@ def cruise_target_kph(*, camera_distance_m: float | None, camera_limit: int | No
     return None
 
 
+# Through the roundabout: the approach target only covers the way IN. Released
+# at the entry, the car accelerated through the ring and the exit bend (route
+# 0000037c, "veel te hard de bocht door"). Once we're this close to the entry we
+# keep the comfortable speed as a CAP for a short distance past it -- the ring
+# plus the exit -- then let go. A cap, so it never brakes below what the driver
+# or the model already chose; the planner still releases it on steering.
+ROUNDABOUT_ARM_M = 30.0
+ROUNDABOUT_EXIT_HOLD_M = 50.0
+
+
+class RoundaboutExitHold:
+    """Keeps the roundabout comfort speed as a cap from the entry through the exit."""
+
+    def __init__(self, hold_m: float = ROUNDABOUT_EXIT_HOLD_M, arm_m: float = ROUNDABOUT_ARM_M):
+        self.hold_m = hold_m
+        self.arm_m = arm_m
+        self._armed_kph = 0        # comfort speed of the roundabout we're about to enter
+        self._last_d: float | None = None
+        self._left_m = 0.0         # hold distance still to cover
+        self._held_kph = 0
+
+    def update(self, *, roundabout_distance_m: float | None, comfort_kph: int,
+               v_ego_kph: float, dt_s: float, approach_target: int | None) -> int | None:
+        """The approach target, or the held cap past the entry, or None."""
+        d = roundabout_distance_m if (roundabout_distance_m is not None and roundabout_distance_m >= 0) else None
+        if self._left_m > 0:
+            self._left_m -= max(0.0, v_ego_kph / 3.6) * dt_s
+        # Passed the entry: it vanished, or the next roundabout ahead is farther.
+        passed = self._armed_kph and (d is None or (self._last_d is not None and d > self._last_d + 5.0))
+        if passed:
+            self._held_kph, self._armed_kph = self._armed_kph, 0
+            self._left_m = self.hold_m
+        elif d is not None and d <= self.arm_m and comfort_kph > 0:
+            self._armed_kph = comfort_kph
+        self._last_d = d
+        out = approach_target
+        if self._left_m > 0:
+            out = self._held_kph if out is None else min(out, self._held_kph)
+        return out
+
+
 def roundabout_target_kph(*, roundabout_distance_m: float | None, v_ego_kph: float,
                           comfort_kph: int = ROUNDABOUT_MINI_KPH) -> int | None:
     """km/h to cap cruise at approaching a roundabout, or None for no easing.

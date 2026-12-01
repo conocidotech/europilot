@@ -16,10 +16,14 @@ from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
 # implausibly low target (a parse bug must not crawl the car down).
 EU_STALE_S = 1.0
 EU_MIN_TARGET_KPH = 30
+# A small roundabout is genuinely taken at ~20 km/h (europilot.cruise
+# ROUNDABOUT_MINI_KPH); with the 30 floor every small-roundabout target was
+# silently dropped (route 0000037c). Still a floor, just the roundabout's own.
+EU_MIN_ROUNDABOUT_KPH = 20
 
 
-def eu_target_ok(target_kph) -> bool:
-  return target_kph >= EU_MIN_TARGET_KPH
+def eu_target_ok(target_kph, floor_kph: float = EU_MIN_TARGET_KPH) -> bool:
+  return target_kph >= floor_kph
 
 
 def eu_fresh(recv_time: float, now: float) -> bool:
@@ -144,7 +148,7 @@ class LongitudinalPlanner:
         v_cruise = min(v_cruise, sm['euSpeedLimit'].cruiseTarget * CV.KPH_TO_MS)
       # Roundabout easing yields to the driver taking over for the roundabout:
       # released the moment they apply steering (not just the gas).
-      if (self._eu_roundabout_easing and eu_target_ok(sm['euSpeedLimit'].roundaboutTarget)
+      if (self._eu_roundabout_easing and eu_target_ok(sm['euSpeedLimit'].roundaboutTarget, EU_MIN_ROUNDABOUT_KPH)
           and not sm['carState'].steeringPressed):
         v_cruise = min(v_cruise, sm['euSpeedLimit'].roundaboutTarget * CV.KPH_TO_MS)
       # Curve easing (MTSC) likewise yields to the driver steering through the bend.

@@ -48,3 +48,53 @@ class TestCruiseTarget:
         target = cruise_target_kph(camera_distance_m=150, camera_limit=80,
                                    fused_limit_kph=100, v_ego_kph=110)
         assert target == 80 and target < 110
+
+
+# --- through the roundabout (route 0000037c: accelerated through the exit bend) ---
+
+from europilot.cruise import ROUNDABOUT_EXIT_HOLD_M, RoundaboutExitHold
+
+
+def _drive(hold, seq, v=20.0, dt=0.1, comfort=20):
+    """Feed (distance, approach_target) pairs; return the published targets."""
+    return [hold.update(roundabout_distance_m=d, comfort_kph=comfort, v_ego_kph=v,
+                        dt_s=dt, approach_target=t) for d, t in seq]
+
+
+def test_hold_keeps_comfort_cap_past_the_entry():
+    h = RoundaboutExitHold()
+    out = _drive(h, [(60.0, 20), (25.0, 20), (5.0, 20), (None, None), (None, None)])
+    assert out[-2:] == [20, 20]   # entry passed, approach target gone -- still capped
+
+
+def test_hold_releases_after_the_hold_distance():
+    h = RoundaboutExitHold()
+    _drive(h, [(20.0, None), (2.0, None), (None, None)])
+    steps = int(ROUNDABOUT_EXIT_HOLD_M / (20 / 3.6) / 0.1) + 5
+    out = _drive(h, [(None, None)] * steps)
+    assert out[0] == 20 and out[-1] is None
+
+
+def test_hold_also_when_already_slow_on_arrival():
+    # The model braked itself, so no approach target -- the exit must still be capped.
+    h = RoundaboutExitHold()
+    out = _drive(h, [(25.0, None), (3.0, None), (None, None)])
+    assert out[-1] == 20
+
+
+def test_far_roundabout_never_arms():
+    h = RoundaboutExitHold()
+    assert _drive(h, [(200.0, None), (150.0, None), (None, None), (None, None)]) == [None] * 4
+
+
+def test_next_roundabout_ahead_counts_as_passing():
+    # Two in a row: distance jumps from ~0 to the next one -- hold, never the far value.
+    h = RoundaboutExitHold()
+    out = _drive(h, [(10.0, 20), (1.0, 20), (180.0, None)])
+    assert out[-1] == 20
+
+
+def test_hold_never_raises_a_lower_approach_target():
+    h = RoundaboutExitHold()
+    _drive(h, [(10.0, None), (1.0, None), (None, None)], comfort=30)
+    assert _drive(h, [(80.0, 20)], comfort=30) == [20]
