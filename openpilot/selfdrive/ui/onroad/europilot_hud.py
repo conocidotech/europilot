@@ -47,7 +47,10 @@ class EuropilotHud:
       cloudlog.exception("europilot HUD render failed")
 
   def _draw(self, rect: rl.Rectangle) -> None:
-    sl = self._sm["euSpeedLimit"] if self._sm.valid["euSpeedLimit"] else None
+    sm = self._sm
+    if sm is None:
+      return
+    sl = sm["euSpeedLimit"] if sm.valid["euSpeedLimit"] else None
     number = sign_number(sl.valid, sl.speedLimit) if sl is not None else None
     if number is None:
       return  # nothing trustworthy to show
@@ -70,7 +73,7 @@ class EuropilotHud:
     if badge:
       y = self._pill(cx, y, badge, _BADGE_BG, _BADGE_FG)
 
-    adv = self._sm["euMapAdvisory"] if self._sm.valid["euMapAdvisory"] else None
+    adv = sm["euMapAdvisory"] if sm.valid["euMapAdvisory"] else None
     if adv is not None:
       chip = context_chip(adv.valid, adv.inResidential, adv.cyclestreet)
       if chip:

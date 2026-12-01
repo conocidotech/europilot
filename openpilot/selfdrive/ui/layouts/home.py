@@ -147,7 +147,7 @@ class HomeLayout(Widget):
   def _render_header(self):
     font = gui_app.font(FontWeight.MEDIUM)
 
-    # europilot wordmark, vertically centred at the header left
+    # europilot wordmark, vertically centered at the header left
     wm_y = self.header_rect.y + (self.header_rect.height - self._wordmark.height) / 2
     rl.draw_texture_v(self._wordmark, rl.Vector2(int(self.header_rect.x), int(wm_y)), rl.WHITE)
 

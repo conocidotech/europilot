@@ -178,7 +178,7 @@ class DriverMonitoring:
 
     # Europilot (EUROPILOT-60): vision-timeout stretch from model confidence
     # (1.0 = stock). Opt-in and read once; toggling needs a restart like the
-    # other europilot flags. Default off means exactly stock behaviour. Read
+    # other europilot flags. Default off means exactly stock behavior. Read
     # defensively so a build predating the param key can't crash DM -- an
     # unknown key means the feature isn't shipped, i.e. stock.
     self.vision_timeout_factor = 1.0
@@ -256,7 +256,7 @@ class DriverMonitoring:
 
     confidence in [0,1] (1 = model expects no disengage/override). With the
     opt-in flag off, or confidence low/unavailable, the factor is 1.0 and
-    behaviour is exactly stock. The stretch is capped (_CONF_RELAX_MAX_FACTOR)
+    behavior is exactly stock. The stretch is capped (_CONF_RELAX_MAX_FACTOR)
     and only lengthens the time before an attention nag -- it never disables
     monitoring, and _set_policy ignores it once the orange (alert-2) stage is
     reached, so the terminal escalation is unchanged. EUROPILOT-60.

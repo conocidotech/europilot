@@ -120,7 +120,10 @@ class LongitudinalPlanner:
     # target to a comfort decel, so this is always a gentle taper, never a hard
     # brake. Engaged-only, and the gas pedal releases it. Each source has its own
     # opt-in toggle, so they gate independently.
-    if not reset_state and not sm['carState'].gasPressed and sm.valid['euSpeedLimit']:
+    # Both toggles off (the default) short-circuits before euSpeedLimit is touched,
+    # so the stock path -- and stock test harnesses that pass a plain dict -- is unchanged.
+    eu_easing = self._eu_camera_easing or self._eu_roundabout_easing
+    if eu_easing and not reset_state and not sm['carState'].gasPressed and sm.valid['euSpeedLimit']:
       if self._eu_camera_easing and sm['euSpeedLimit'].cruiseTarget > 0:
         v_cruise = min(v_cruise, sm['euSpeedLimit'].cruiseTarget * CV.KPH_TO_MS)
       # Roundabout easing yields to the driver taking over for the roundabout:

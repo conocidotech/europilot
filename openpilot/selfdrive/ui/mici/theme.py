@@ -1,7 +1,7 @@
 """Europilot UI theme constants for the mici screens.
 
 One place for the brand accent so the home wordmark and the onroad accents stay
-in sync. Merge-safe: new file, imported where a colour is needed.
+in sync. Merge-safe: new file, imported where a color is needed.
 """
 
 import pyray as rl
