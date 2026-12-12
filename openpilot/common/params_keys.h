@@ -41,11 +41,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"DriverLockoutCount", {CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON, INT, "0"}},
     {"AlphaLongitudinalEnabled", {PERSISTENT | DEVELOPMENT_ONLY, BOOL}},
     {"ExperimentalMode", {PERSISTENT, BOOL, "1"}},
-    {"EuropilotCameraEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise near speed cameras
-    {"EuropilotBumpEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise over speed bumps (OSM traffic_calming)
-    {"EuropilotRoundaboutEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise approaching roundabouts
-    {"EuropilotCurveEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise approaching sharp bends (MTSC)
-    {"EuropilotConfidenceDM", {PERSISTENT, BOOL}},  // opt-in: relax attention timeouts when model confidence is high
+#include "../../europilot/params_keys.inc"  // europilot
     {"FirmwareQueryDone", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, BOOL}},
     {"ForcePowerDown", {PERSISTENT, BOOL}},
     {"GitBranch", {PERSISTENT, STRING}},
