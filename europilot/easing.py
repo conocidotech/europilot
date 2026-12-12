@@ -12,7 +12,9 @@ dict -- is unchanged.
 
 import time
 
-from openpilot.common.constants import CV
+# same value as openpilot.common.constants KPH_TO_MS; not imported so this
+# module (and its test) need no numpy -- the europilot CI job runs without it
+KPH_TO_MS = 1. / 3.6
 
 # Only act on a fresh euSpeedLimit, and never on an implausibly low target (a
 # parse bug must not crawl the car down).
@@ -54,11 +56,11 @@ class CruiseEasing:
     sl = sm['euSpeedLimit']
     steering = sm['carState'].steeringPressed
     if self.camera and eu_target_ok(sl.cruiseTarget):
-      v_cruise = min(v_cruise, sl.cruiseTarget * CV.KPH_TO_MS)
+      v_cruise = min(v_cruise, sl.cruiseTarget * KPH_TO_MS)
     if self.roundabout and eu_target_ok(sl.roundaboutTarget, EU_MIN_ROUNDABOUT_KPH) and not steering:
-      v_cruise = min(v_cruise, sl.roundaboutTarget * CV.KPH_TO_MS)
+      v_cruise = min(v_cruise, sl.roundaboutTarget * KPH_TO_MS)
     if self.curve and eu_target_ok(sl.curveTarget) and not steering:
-      v_cruise = min(v_cruise, sl.curveTarget * CV.KPH_TO_MS)
+      v_cruise = min(v_cruise, sl.curveTarget * KPH_TO_MS)
     if self.bump and eu_target_ok(sl.bumpTarget, EU_MIN_BUMP_KPH) and not steering:
-      v_cruise = min(v_cruise, sl.bumpTarget * CV.KPH_TO_MS)
+      v_cruise = min(v_cruise, sl.bumpTarget * KPH_TO_MS)
     return v_cruise
