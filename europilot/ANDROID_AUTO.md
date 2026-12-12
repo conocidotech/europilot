@@ -60,3 +60,13 @@ the screen shows "geen verbinding", never a stale limit.
   depend on it.
 * StarPilot's StarPort is the inspiration only; no code is taken (licence of
   that fork includes sunnypilot code under a permission-required licence).
+
+## Signing (decided 2026-12-12)
+
+The car app is always signed with one fixed key, also in CI, so a new version installs
+as an update instead of being refused. Keystore and password live in Keeper
+(`europilot-carapp-keystore-b64`, `europilot-carapp-keystore-password`) and as the repo
+secrets `CARAPP_KEYSTORE_B64` / `CARAPP_KEYSTORE_PASSWORD`. The `carapp` workflow fails
+without them and fails if the APK's certificate is not
+`8D:C2:B2:C0:06:16:62:E1:EB:DF:7C:A2:4C:35:F9:0B:AC:02:D2:D5:CC:68:02:2E:B8:66:87:EE:0B:39:7F:9E`.
+Losing this key means uninstalling the app on every phone.
