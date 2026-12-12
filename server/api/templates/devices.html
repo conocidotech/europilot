@@ -30,6 +30,7 @@
         <th>Auto</th>
         <th>Software</th>
         <th>Laatst gezien</th>
+        <th title="Vingerafdruk van de sleutel van de comma (SHA-256)">Sleutel</th>
         {% if session.is_admin %}<th>Eigenaar</th>{% endif %}
         <th style="width:60px"></th>
       </tr>
@@ -49,6 +50,7 @@
         <td>{{ d.car_model or "—" }}</td>
         <td><span class="flag-value">{{ d.software_version or "—" }}</span></td>
         <td style="color:var(--text2)">{{ d.last_seen_fmt }}</td>
+        <td><span class="flag-value" title="Frames van deze comma moeten met deze sleutel ondertekend zijn">{{ d.key_fp or "niet ondertekend" }}</span></td>
         {% if session.is_admin %}<td style="color:var(--text2)">{{ d.owner or "—" }}</td>{% endif %}
         <td style="white-space:nowrap">
           <a href="/devices/{{ d.dongle_id }}/live" class="btn btn-outline btn-sm" title="Live meekijken">Live</a>

@@ -30,6 +30,7 @@ import urllib.request
 
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from europilot.device_auth import load_signer
 from europilot.loopwatch import LoopWatch
 from europilot.osm.client import gateway_host
 
@@ -106,11 +107,16 @@ def build_payload(params: Params) -> dict | None:
     }
 
 
-def post_heartbeat(host: str, payload: dict) -> None:
+def _headers(auth: dict | None) -> dict:
+    """JSON content type plus the device JWT when this comma has a key pair (EUROPILOT-81)."""
+    return {"Content-Type": "application/json", **(auth or {})}
+
+
+def post_heartbeat(host: str, payload: dict, auth: dict | None = None) -> None:
     body = json.dumps(payload).encode()
     req = urllib.request.Request(
         f"{host}/api/devices/heartbeat", data=body,
-        headers={"Content-Type": "application/json"}, method="POST",
+        headers=_headers(auth), method="POST",
     )
     with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
         resp.read()
@@ -217,11 +223,11 @@ def collect_telemetry(dongle_id: str, sm) -> dict | None:
     return build_telemetry(dongle_id, gps, leads, tracks)
 
 
-def post_telemetry(host: str, payload: dict) -> None:
+def post_telemetry(host: str, payload: dict, auth: dict | None = None) -> None:
     body = json.dumps(payload).encode()
     req = urllib.request.Request(
         f"{host}/api/devices/telemetry", data=body,
-        headers={"Content-Type": "application/json"}, method="POST",
+        headers=_headers(auth), method="POST",
     )
     with urllib.request.urlopen(req, timeout=TELEMETRY_TIMEOUT_S) as resp:
         resp.read()
@@ -257,6 +263,14 @@ class _Poster(threading.Thread):
         self._cv = threading.Condition()
         self._heartbeat: dict | None = None
         self._telemetry: dict | None = None
+        self._signer = None          # loaded lazily: DongleId may appear after start
+
+    def _auth(self, dongle_id: str) -> dict | None:
+        if not dongle_id:
+            return None
+        if self._signer is None or self._signer.dongle_id != dongle_id:
+            self._signer = load_signer(dongle_id)
+        return self._signer.headers() if self._signer is not None else None
 
     def submit_heartbeat(self, payload: dict) -> None:
         with self._cv:
@@ -277,12 +291,15 @@ class _Poster(threading.Thread):
                 tel, self._telemetry = self._telemetry, None
             if hb is not None:
                 try:
-                    post_heartbeat(self._host, hb)
+                    auth = self._auth(hb["dongle_id"])
+                    if self._signer is not None:
+                        hb = {**hb, "public_key": self._signer.public_pem, "key_alg": self._signer.alg}
+                    post_heartbeat(self._host, hb, auth)
                 except Exception:
                     cloudlog.exception("europilot_heartbeatd heartbeat post failed")
             if tel is not None:
                 try:
-                    post_telemetry(self._host, tel)
+                    post_telemetry(self._host, tel, self._auth(tel.get("dongle_id", "")))
                 except Exception:
                     cloudlog.exception("europilot_heartbeatd telemetry post failed")
 

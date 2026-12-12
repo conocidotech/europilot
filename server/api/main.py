@@ -118,6 +118,11 @@ def init_db():
                 registered_at REAL NOT NULL
             )
         """)
+        for col in ("device_pubkey TEXT", "key_alg TEXT", "key_pinned_at REAL"):
+            try:
+                conn.execute(f"ALTER TABLE devices ADD COLUMN {col}")
+            except sqlite3.OperationalError:
+                pass
         conn.execute("""
             CREATE TABLE IF NOT EXISTS rides (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -256,6 +261,8 @@ class DeviceHeartbeat(BaseModel):
     device_name: str = "comma device"
     car_model: str = ""
     software_version: str = ""
+    public_key: str | None = None   # PEM from /persist/comma, sent with a signed heartbeat
+    key_alg: str | None = None      # RS256 | ES256
 
 
 class TelemetryObject(BaseModel):
@@ -343,6 +350,121 @@ def admin_api_set_kill_switch(ks: KillSwitchIn):
     return {"ok": True, "active": ks.active, "reason": ks.reason}
 
 
+# --- Device authentication (EUROPILOT-81) ---
+#
+# A comma signs every post with a short-lived JWT from its own key (/persist/comma,
+# RS256 or ES256; europilot/device_auth.py). The first valid heartbeat pins that public
+# key to the dongle id; from then on only frames signed by that key are accepted. A
+# different key for the same dongle id is refused until an admin resets the pin.
+# Unsigned posts are a transition only: accepted for a device without a pinned key,
+# and only until UNSIGNED_UNTIL.
+
+UNSIGNED_UNTIL = 1798761600.0     # 2027-01-01 00:00 UTC: after this, unsigned posts are refused
+_JWT_LEEWAY_S = 30
+_JWT_MAX_TTL_S = 900
+
+
+class DeviceAuthError(Exception):
+    pass
+
+
+def _b64url_decode(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def _load_public_key(pem: str):
+    from cryptography.hazmat.primitives import serialization
+    data = pem.strip().encode()
+    if data.startswith(b"ssh-"):
+        return serialization.load_ssh_public_key(data)
+    return serialization.load_pem_public_key(data)
+
+
+def key_fingerprint(pem: str | None) -> str:
+    """SHA-256 over the DER public key, shown on the devices page."""
+    if not pem:
+        return ""
+    from cryptography.hazmat.primitives import serialization
+    der = _load_public_key(pem).public_bytes(serialization.Encoding.DER,
+                                             serialization.PublicFormat.SubjectPublicKeyInfo)
+    h = hashlib.sha256(der).hexdigest().upper()
+    return ":".join(h[i:i + 2] for i in range(0, 16, 2))
+
+
+def verify_device_jwt(token: str, public_pem: str, alg: str, dongle_id: str, now: float | None = None) -> None:
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
+    from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+
+    now = time.time() if now is None else now
+    try:
+        h64, p64, s64 = token.split(".")
+        header = json.loads(_b64url_decode(h64))
+        payload = json.loads(_b64url_decode(p64))
+        sig = _b64url_decode(s64)
+        key = _load_public_key(public_pem)
+    except Exception:
+        raise DeviceAuthError("malformed token or key")
+    if header.get("alg") != alg or alg not in ("RS256", "ES256"):
+        raise DeviceAuthError("algorithm mismatch")
+    signing_input = f"{h64}.{p64}".encode()
+    try:
+        if alg == "RS256":
+            if not isinstance(key, rsa.RSAPublicKey):
+                raise DeviceAuthError("key is not RSA")
+            key.verify(sig, signing_input, padding.PKCS1v15(), hashes.SHA256())
+        else:
+            if not isinstance(key, ec.EllipticCurvePublicKey) or len(sig) != 64:
+                raise DeviceAuthError("key is not P-256 / bad signature length")
+            der = encode_dss_signature(int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))
+            key.verify(der, signing_input, ec.ECDSA(hashes.SHA256()))
+    except InvalidSignature:
+        raise DeviceAuthError("bad signature")
+    if payload.get("identity") != dongle_id:
+        raise DeviceAuthError("token is for another device")
+    exp, nbf, iat = payload.get("exp"), payload.get("nbf", 0), payload.get("iat", 0)
+    if not isinstance(exp, (int, float)) or exp < now - _JWT_LEEWAY_S:
+        raise DeviceAuthError("token expired")
+    if nbf > now + _JWT_LEEWAY_S or exp - iat > _JWT_MAX_TTL_S:
+        raise DeviceAuthError("token not valid yet or lives too long")
+
+
+def _bearer_jwt(request: Request) -> str | None:
+    auth = request.headers.get("authorization") or ""
+    return auth[4:].strip() if auth.startswith("JWT ") else None
+
+
+def authenticate_device(request: Request, dongle_id: str, offered_pem: str | None = None,
+                        offered_alg: str | None = None) -> str | None:
+    """Raise 401 unless this request may speak for dongle_id.
+
+    Returns a public key to pin (first signed heartbeat) or None. Never writes."""
+    token = _bearer_jwt(request)
+    with get_db() as conn:
+        row = conn.execute("SELECT device_pubkey, key_alg FROM devices WHERE dongle_id=?", (dongle_id,)).fetchone()
+    pinned = row["device_pubkey"] if row else None
+    if pinned:
+        if not token:
+            raise HTTPException(status_code=401, detail="Signed request required for this device")
+        try:
+            verify_device_jwt(token, pinned, row["key_alg"], dongle_id)
+        except DeviceAuthError as e:
+            raise HTTPException(status_code=401, detail=f"Device auth failed: {e}")
+        if offered_pem and offered_pem.strip() != pinned.strip():
+            raise HTTPException(status_code=401, detail="Key differs from the pinned key; ask an admin to reset it")
+        return None
+    if token and offered_pem and offered_alg:
+        try:
+            verify_device_jwt(token, offered_pem, offered_alg, dongle_id)
+        except DeviceAuthError as e:
+            raise HTTPException(status_code=401, detail=f"Device auth failed: {e}")
+        return offered_pem
+    if time.time() >= UNSIGNED_UNTIL:
+        raise HTTPException(status_code=401, detail="Unsigned device posts are no longer accepted")
+    return None
+
+
 # --- Device API endpoints ---
 
 
@@ -350,6 +472,7 @@ def admin_api_set_kill_switch(ks: KillSwitchIn):
 def device_heartbeat(hb: DeviceHeartbeat, request: Request):
     ip = request.client.host if request.client else ""
     now = time.time()
+    to_pin = authenticate_device(request, hb.dongle_id, hb.public_key, hb.key_alg)
     with get_db() as conn:
         conn.execute(
             """INSERT INTO devices (dongle_id, device_name, car_model, software_version, ip_address, last_seen, registered_at)
@@ -362,8 +485,26 @@ def device_heartbeat(hb: DeviceHeartbeat, request: Request):
                  last_seen=excluded.last_seen""",
             (hb.dongle_id, hb.device_name, hb.car_model, hb.software_version, ip, now, now),
         )
+        if to_pin:
+            # pin only if nobody pinned in between (the WHERE keeps a race from overwriting a pin)
+            conn.execute(
+                "UPDATE devices SET device_pubkey=?, key_alg=?, key_pinned_at=? WHERE dongle_id=? AND device_pubkey IS NULL",
+                (to_pin, hb.key_alg, now, hb.dongle_id),
+            )
         conn.commit()
     return {"ok": True, "dongle_id": hb.dongle_id}
+
+
+@app.post("/api/admin/devices/{dongle_id}/reset-key", dependencies=[Depends(require_admin)])
+def api_reset_device_key(dongle_id: str):
+    """Forget the pinned key, e.g. after a comma was re-flashed. The next signed heartbeat pins again."""
+    with get_db() as conn:
+        cur = conn.execute("UPDATE devices SET device_pubkey=NULL, key_alg=NULL, key_pinned_at=NULL WHERE dongle_id=?",
+                           (dongle_id,))
+        conn.commit()
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Device not found")
+    return {"ok": True, "reset": dongle_id}
 
 
 @app.get("/api/devices", dependencies=[Depends(require_admin)])
@@ -412,6 +553,7 @@ def _user_owns_device(request: Request, dongle_id: str) -> bool:
 
 @app.post("/api/devices/telemetry")
 def device_telemetry(frame: TelemetryIn, request: Request):
+    authenticate_device(request, frame.dongle_id)
     now = time.time()
     payload = {
         "lat": frame.lat, "lon": frame.lon,
@@ -460,7 +602,8 @@ def get_device_telemetry(dongle_id: str, request: Request):
 
 
 @app.post("/api/rides")
-def api_create_ride(ride: RideIn):
+def api_create_ride(ride: RideIn, request: Request):
+    authenticate_device(request, ride.dongle_id)
     now = time.time()
     route_json = json.dumps(ride.route)
     with get_db() as conn:
@@ -839,6 +982,11 @@ def devices_page(request: Request):
         d = dict(r)
         last = d.get("last_seen") or 0
         d["online"] = (now - last) < 300
+        try:
+            d["key_fp"] = key_fingerprint(d.get("device_pubkey"))
+        except Exception:
+            d["key_fp"] = "?"
+        d.pop("device_pubkey", None)
         if last > 0:
             ago = int(now - last)
             if ago < 60:
