@@ -108,3 +108,25 @@ def test_settings_bounds_sane():
   assert 0.0 < s._CONF_RELAX_LO < s._CONF_RELAX_HI <= 1.0
   assert s._CONF_RELAX_MAX_FACTOR > 1.0
   assert DT_DMON > 0
+
+
+def test_hard_ceiling_on_attention_timeouts():
+  # EUROPILOT-60: however confident the model is, the first nag comes within
+  # 10 s of eyes off the road and the terminal alert within 26 s.
+  s = DRIVER_MONITOR_SETTINGS()
+  assert s._CONF_RELAX_MAX_FACTOR <= 2.0
+  assert s._VISION_POLICY_ALERT_1_TIMEOUT * s._CONF_RELAX_MAX_FACTOR <= 10.0
+  assert s._VISION_POLICY_ALERT_3_TIMEOUT * s._CONF_RELAX_MAX_FACTOR <= 26.0
+  assert s._CONF_RELAX_LO < s._CONF_RELAX_HI
+
+
+def test_typical_confidence_now_gets_more_time():
+  # the confidence the nags were seen at (applied factor ~1.31 under the old
+  # tuning) must now earn clearly more than that
+  dm = _dm(True)
+  s = dm.settings
+  old = 1.0 + (1.31 - 1.0)            # old applied factor at the nags
+  conf = 0.6 + (old - 1.0) / 0.5 * (0.95 - 0.6)
+  dm._set_confidence_relax(conf)
+  assert dm.vision_timeout_factor > 1.5
+  assert dm.vision_timeout_factor <= s._CONF_RELAX_MAX_FACTOR

@@ -50,8 +50,12 @@ class DRIVER_MONITOR_SETTINGS:
     # timeouts when the driving model is highly confident. Bounded and applied
     # pre-orange only; see DriverMonitoring._set_confidence_relax.
     self._CONF_RELAX_LO = 0.6           # confidence at/below this -> no relaxation
-    self._CONF_RELAX_HI = 0.95          # confidence at/above this -> full relaxation
-    self._CONF_RELAX_MAX_FACTOR = 1.5   # cap: vision timeouts at most 1.5x longer
+    # Retuned in EUROPILOT-60 from HI 0.95 / MAX 1.5: on the comma four the nags
+    # landed at a median applied factor of 1.31 -- confident, but rarely at 0.95.
+    # Full stretch now from 0.85, capped at 2x: first nag after at most 10 s of
+    # eyes off the road (stock 5 s), orange after 16 s, terminal after 26 s.
+    self._CONF_RELAX_HI = 0.85          # confidence at/above this -> full relaxation
+    self._CONF_RELAX_MAX_FACTOR = 2.0   # cap: vision timeouts at most 2x longer
 
     self._FACE_THRESHOLD = 0.7
     self._EYE_THRESHOLD = 0.65
