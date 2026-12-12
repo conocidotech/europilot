@@ -8,7 +8,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from nacl.signing import SigningKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from gateway.osm.delivery import SIGNING_KEY_ENV, TileStore, make_handler, signing_key_from_env
 from gateway.osm.grid import group_of
@@ -19,9 +19,9 @@ from gateway.osm.tiles import build_tiles_full
 pytest.importorskip("capnp")   # serialize_tile needs it
 
 RESIDENTIAL = (Path(__file__).parent / "test_data" / "residential.osm").read_bytes()
-_SK = SigningKey.generate()
-SIGNING_B64 = base64.b64encode(_SK.encode()).decode()
-PUB_B64 = base64.b64encode(_SK.verify_key.encode()).decode()
+_SK = Ed25519PrivateKey.generate()
+SIGNING_B64 = base64.b64encode(_SK.private_bytes_raw()).decode()
+PUB_B64 = base64.b64encode(_SK.public_key().public_bytes_raw()).decode()
 
 TILES = build_tiles_full(parse_full(RESIDENTIAL))
 TILE_KEY = next(k for k, v in TILES.items() if any(r["id"] == 101 for r in v))

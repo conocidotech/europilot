@@ -74,8 +74,24 @@ def test_cruise_target_field_exists_on_the_schema():
     import capnp
     from pathlib import Path
     capnp.remove_import_hook()
-    schema = capnp.load(str(Path(__file__).resolve().parents[1] / "cereal" / "custom.capnp"))
+    schema = capnp.load(str(Path(__file__).resolve().parents[1] / "openpilot" / "cereal" / "custom.capnp"),
+                          imports=[str(Path(__file__).resolve().parents[1] / "openpilot" / "cereal")])
     m = schema.SpeedLimit.new_message()
     m.cruiseTarget = 80   # raises if the field is missing/misnumbered
     with schema.SpeedLimit.from_bytes(m.to_bytes()) as r:
         assert r.cruiseTarget == 80
+
+
+def test_speedlimitd_wires_the_roundabout_exit_hold():
+    import inspect
+    import europilot.speed_limit as sl
+    src = inspect.getsource(sl.main)
+    assert "rb_hold.update(" in src and "approach_target=rb_target" in src
+
+
+def test_speedlimitd_publishes_the_bump_target():
+    import inspect
+    import europilot.speed_limit as sl
+    src = inspect.getsource(sl.main)
+    assert "dat.bumpTarget" in src and "bump_hold.update(" in src
+    assert "m.euSpeedLimit.bumpTarget = -1" in src   # fail-closed heartbeat too

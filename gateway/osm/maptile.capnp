@@ -52,6 +52,34 @@ struct Camera {
   kind @2 :CameraKind;
 }
 
+enum RoundaboutKind {
+  roundabout @0;   # junction=roundabout carriageway
+  mini @1;         # highway=mini_roundabout (painted)
+}
+
+# A roundabout reached from this road, at its entry node. Advisory only: the
+# device eases toward a comfortable approach speed, there is no posted limit here.
+struct Roundabout {
+  point @0 :Point;   # the entry node where this road meets the roundabout
+  kind @1 :RoundaboutKind;
+  radiusM @2 :UInt8;  # ring radius in metres (0 for mini); sizes the approach speed
+}
+
+enum BumpKind {
+  hump @0;      # traffic_calming=hump (verkeersdrempel)
+  bump @1;      # traffic_calming=bump (short, sharp)
+  table @2;     # traffic_calming=table (plateau)
+  cushion @3;   # traffic_calming=cushion (split)
+  other @4;     # traffic_calming=yes|dip
+}
+
+# A vertical traffic-calming point ON this road (gateway/osm/bumps.py). Advisory
+# only: the device eases toward a comfortable speed per kind.
+struct Bump {
+  point @0 :Point;
+  kind @1 :BumpKind;
+}
+
 struct Road {
   id @0 :UInt64;
   roadClass @1 :RoadClass;
@@ -73,6 +101,17 @@ struct Road {
 
   # speed cameras / trajectcontrole on THIS road (gateway/osm/cameras.py)
   cameras @15 :List(Camera);
+
+  # roundabouts entered from THIS road (gateway/osm/roundabouts.py)
+  roundabouts @16 :List(Roundabout);
+
+  # edge lanes that ONLY lead off this road (turn:lanes, oneways only); 0 = none/unknown.
+  # A car in such a lane is taking the exit -> the device follows it (EUROPILOT-63).
+  exitLanesRight @17 :UInt8;
+  exitLanesLeft @18 :UInt8;
+
+  # speed bumps on THIS road (gateway/osm/bumps.py)
+  bumps @19 :List(Bump);
 }
 
 struct MapTile {

@@ -51,34 +51,110 @@ def advisory_to_fields(a: Advisory) -> dict:
         "cameraDistance": a.camera_distance_m if a.camera_distance_m is not None else -1.0,
         "cameraLimit": _clamp_kmh(a.camera_limit),
         "cameraKind": a.camera_kind or "",
+        "roundaboutDistance": a.roundabout_distance_m if a.roundabout_distance_m is not None else -1.0,
+        "roundaboutKind": a.roundabout_kind or "",
+        "roundaboutRadiusM": a.roundabout_radius_m or 0,
+        "curveDistance": a.curve_distance_m if a.curve_distance_m is not None else -1.0,
+        "curveRadiusM": a.curve_radius_m or 0,
+        "bumpDistance": a.bump_distance_m if a.bump_distance_m is not None else -1.0,
+        "bumpKind": a.bump_kind or "",
     }
+
+
+
+# Below this the GPS course is mostly noise; a wrong heading rejects the road we're
+# on and the limit flaps to "unknown". Without a heading match_pose takes the
+# nearest road; camera/roundabout look-ahead (which needs a heading) pauses.
+MIN_HEADING_SPEED_MS = 15 / 3.6
+
+
+def heading_for_match(gps):
+    try:
+        if gps.speed < MIN_HEADING_SPEED_MS:
+            return None
+    except AttributeError:
+        return None
+    return gps.bearingDeg
+
+BLINKER_STALE_S = 0.5
+
+
+def blinker_side(car_state, recv_time: float, now: float) -> str | None:
+    """'left'/'right' while exactly one turn signal is on and carState is fresh."""
+    if recv_time <= 0 or now - recv_time > BLINKER_STALE_S:
+        return None
+    if car_state.rightBlinker and not car_state.leftBlinker:
+        return "right"
+    if car_state.leftBlinker and not car_state.rightBlinker:
+        return "left"
+    return None
+
+
+# Outermost-lane test on the driving model (route 0000037c, rightmost lane of the
+# A4: right road edge 4.1-5.0 m with std <= 0.8, no lane line beyond the right one,
+# prob <= 0.12; one lane further left the edge sits >= ~8 m away).
+EDGE_MAX_M = 6.5
+EDGE_MAX_STD_M = 1.5
+OUTER_LINE_MAX_PROB = 0.3
+MODEL_STALE_S = 0.5
+
+
+def edge_lanes(md, recv_time: float, now: float) -> frozenset:
+    """Sides ('left'/'right') on which the model sees us in the outermost lane."""
+    if recv_time <= 0 or now - recv_time > MODEL_STALE_S:
+        return frozenset()
+    try:
+        probs = list(md.laneLineProbs)
+        edges = list(md.roadEdges)
+        stds = list(md.roadEdgeStds)
+        if len(probs) < 4 or len(edges) < 2 or len(stds) < 2:
+            return frozenset()
+        out = set()
+        if probs[3] <= OUTER_LINE_MAX_PROB and 0 < edges[1].y[0] <= EDGE_MAX_M and stds[1] <= EDGE_MAX_STD_M:
+            out.add("right")
+        if probs[0] <= OUTER_LINE_MAX_PROB and 0 < -edges[0].y[0] <= EDGE_MAX_M and stds[0] <= EDGE_MAX_STD_M:
+            out.add("left")
+        return frozenset(out)
+    except (IndexError, AttributeError):
+        return frozenset()
 
 
 def main():
     import time
 
-    from cereal import messaging
+    from openpilot.cereal import messaging
     from openpilot.common.realtime import Ratekeeper
     from openpilot.common.swaglog import cloudlog
 
+    from europilot.gps import GPS_SERVICES, ego_fix
+    from europilot.loopwatch import LoopWatch
+
     client = OsmTileClient()
     pm = messaging.PubMaster([SERVICE])
-    sm = messaging.SubMaster(["gpsLocation"])
+    # carState only for the turn signal (exit following); optional like the GPS.
+    # carState (turn signal) and modelV2 (outermost lane) only for exit following;
+    # both optional like the GPS.
+    opt = ["carState", "modelV2"]
+    sm = messaging.SubMaster(list(GPS_SERVICES) + opt, ignore_alive=opt, ignore_avg_freq=opt, ignore_valid=opt)
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
+    watch = LoopWatch("europilot_osmd", budget_s=3.0 / RATE_HZ)
 
     # Advisory-only: a crash here would soft-disable openpilot, so guard the
     # whole body and degrade to a fail-closed heartbeat instead.
     while True:
+        watch.tick()
         try:
             sm.update(0)
 
             advisory = Advisory.none()
-            if sm.valid["gpsLocation"] and sm.recv_frame["gpsLocation"] > 0:
-                gps = sm["gpsLocation"]
+            gps = ego_fix(sm)
+            if gps is not None:
                 client.poll(gps.latitude, gps.longitude)   # cold path, non-blocking
-                advisory = client.match(gps.latitude, gps.longitude, gps.bearingDeg)
+                side = blinker_side(sm["carState"], sm.recv_time["carState"], time.monotonic())
+                edge = edge_lanes(sm["modelV2"], sm.recv_time["modelV2"], time.monotonic())
+                advisory = client.match(gps.latitude, gps.longitude, heading_for_match(gps), side, edge)
 
-            m = messaging.new_message(SERVICE)
+            m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euMapAdvisory
             dat.fetchMonoTime = int(time.monotonic() * 1e9)
             for field, value in advisory_to_fields(advisory).items():

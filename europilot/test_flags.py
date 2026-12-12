@@ -3,26 +3,26 @@
 import json
 import base64
 import threading
-from nacl.signing import SigningKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from europilot.flags import FeatureFlags
 
 
 def make_signed_response(flags: dict, kill_switch: dict | None = None):
-    sk = SigningKey.generate()
+    sk = Ed25519PrivateKey.generate()
     payload = {
         "flags": flags,
         "kill_switch": kill_switch or {"active": False, "reason": ""},
         "timestamp": 1700000000,
     }
     payload_bytes = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
-    sig = sk.sign(payload_bytes).signature
+    sig = sk.sign(payload_bytes)
     body = json.dumps({
         **payload,
         "signature": base64.b64encode(sig).decode(),
-        "public_key": base64.b64encode(sk.verify_key.encode()).decode(),
+        "public_key": base64.b64encode(sk.public_key().public_bytes_raw()).decode(),
     }).encode()
-    return body, sk.verify_key
+    return body, sk.public_key()
 
 
 def _make_client(verify_key) -> FeatureFlags:
@@ -50,7 +50,7 @@ class TestFeatureFlags:
 
     def test_reject_wrong_key(self):
         raw, _ = make_signed_response({"test": "1"})
-        wrong_key = SigningKey.generate().verify_key
+        wrong_key = Ed25519PrivateKey.generate().public_key()
         assert _make_client(wrong_key)._verify_and_parse(raw) is None
 
     def test_kill_switch(self):

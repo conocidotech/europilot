@@ -1,0 +1,28 @@
+"""Wiring that made the whole map layer a no-op on the road (PR #39 drive 0000037a).
+
+1. messaging.new_message() defaults the envelope to valid=False. Consumers gate
+   on sm.valid[...], so a daemon that never sets it is silently ignored forever.
+   The payload's own .valid field says whether there is data; the envelope must
+   say the daemon is healthy.
+2. The comma four publishes only gpsLocationExternal; subscribing to gpsLocation
+   alone means no position, ever.
+"""
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent
+DAEMONS = ["gateway.py", "osm/daemon.py", "speed_limit.py"]
+
+
+@pytest.mark.parametrize("rel", DAEMONS)
+def test_normal_path_publishes_a_valid_envelope(rel):
+    src = (ROOT / rel).read_text()
+    assert "new_message(SERVICE, valid=True)" in src, rel
+
+
+@pytest.mark.parametrize("rel", ["gateway.py", "osm/daemon.py"])
+def test_gps_daemons_listen_to_both_gps_services(rel):
+    src = (ROOT / rel).read_text()
+    assert 'SubMaster(["gpsLocation"])' not in src, rel
+    assert "GPS_SERVICES" in src and "ego_fix(" in src, rel

@@ -67,32 +67,37 @@ def main():
     # cereal (unit tests, dev machines).
     import time
 
-    from cereal import messaging
+    from openpilot.cereal import messaging
     from openpilot.common.realtime import Ratekeeper
     from openpilot.common.swaglog import cloudlog
 
+    from europilot.gps import GPS_SERVICES, ego_fix
+    from europilot.loopwatch import LoopWatch
+
     pm = messaging.PubMaster([SERVICE])
-    sm = messaging.SubMaster(["gpsLocation"])
+    sm = messaging.SubMaster(list(GPS_SERVICES))
     client = MatrixSignClient()
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
+    watch = LoopWatch("europilotd", budget_s=3.0 / RATE_HZ)
 
     # An advisory daemon must never take the process down: a crash here is a
     # monitored-process fault that soft-disables openpilot. So the whole loop
     # body is guarded -- any fault publishes a fail-closed heartbeat and we go
     # on, degrading to "no advisory" instead of handing back control.
     while True:
+        watch.tick()
         try:
             sm.update(0)
 
             match = None
             age = None
-            if sm.valid["gpsLocation"] and sm.recv_frame["gpsLocation"] > 0:
-                gps = sm["gpsLocation"]
+            gps = ego_fix(sm)
+            if gps is not None:
                 client.poll(gps.latitude, gps.longitude)  # cold path, non-blocking
                 match = client.match(gps.latitude, gps.longitude, gps.bearingDeg)
                 age = client.age_s()
 
-            msg = messaging.new_message(SERVICE)
+            msg = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = msg.euNdwMatrixSigns
             dat.fetchMonoTime = int(time.monotonic() * 1e9)
             dat.valid = match is not None

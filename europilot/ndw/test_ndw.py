@@ -126,10 +126,10 @@ def _urlopen_returning(body_bytes):
 def _keypair():
     import base64
 
-    from nacl.signing import SigningKey
-    sk = SigningKey.generate()
-    return (base64.b64encode(sk.encode()).decode(),
-            base64.b64encode(sk.verify_key.encode()).decode())
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    sk = Ed25519PrivateKey.generate()
+    return (base64.b64encode(sk.private_bytes_raw()).decode(),
+            base64.b64encode(sk.public_key().public_bytes_raw()).decode())
 
 
 def test_fetch_requires_a_valid_signature(monkeypatch, payload):

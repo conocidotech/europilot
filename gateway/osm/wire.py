@@ -31,6 +31,8 @@ _ROAD_CLASS_ENUM = {
 }
 _PRESENCE_ENUM = {None: "unknown", False: "absent", True: "present"}
 _CAMERA_KIND_ENUM = {"fixed": "fixed", "section": "section"}
+_ROUNDABOUT_KIND_ENUM = {"roundabout": "roundabout", "mini": "mini"}
+_BUMP_KIND_ENUM = {k: k for k in ("hump", "bump", "table", "cushion", "other")}
 
 _SCHEMA = None
 
@@ -50,6 +52,23 @@ def normalize_camera(cam: dict) -> dict:
         "point": [_scale(cam["lat"]), _scale(cam["lon"])],
         "maxspeed": _u8(cam.get("maxspeed")),
         "kind": _CAMERA_KIND_ENUM.get(cam.get("kind"), "fixed"),
+    }
+
+
+def normalize_roundabout(rb: dict) -> dict:
+    """Canonical, wire-ready form of one roundabout (point scaled, kind -> enum)."""
+    return {
+        "point": [_scale(rb["lat"]), _scale(rb["lon"])],
+        "kind": _ROUNDABOUT_KIND_ENUM.get(rb.get("kind"), "roundabout"),
+        "radiusM": _u8(rb.get("radius_m")),
+    }
+
+
+def normalize_bump(b: dict) -> dict:
+    """Canonical, wire-ready form of one speed bump (point scaled, kind -> enum)."""
+    return {
+        "point": [_scale(b["lat"]), _scale(b["lon"])],
+        "kind": _BUMP_KIND_ENUM.get(b.get("kind"), "other"),
     }
 
 
@@ -81,6 +100,18 @@ def normalize_road(rec: dict) -> dict:
     cameras = [normalize_camera(c) for c in rec.get("cameras", [])]
     if cameras:
         road["cameras"] = sorted(cameras, key=lambda c: (c["point"][0], c["point"][1], c["kind"]))
+    # "Only when present" again, so a tile without exit lanes hashes as before.
+    for key in ("exitLanesRight", "exitLanesLeft"):
+        if _u8(rec.get(key)):
+            road[key] = _u8(rec.get(key))
+    # Same "only when present" rule so a roundabout-less tile hashes as before.
+    roundabouts = [normalize_roundabout(r) for r in rec.get("roundabouts", [])]
+    if roundabouts:
+        road["roundabouts"] = sorted(roundabouts, key=lambda r: (r["point"][0], r["point"][1], r["kind"]))
+    # Same rule again: a bump-less tile hashes exactly as before (no gratuitous re-sync).
+    bumps = [normalize_bump(b) for b in rec.get("bumps", [])]
+    if bumps:
+        road["bumps"] = sorted(bumps, key=lambda b: (b["point"][0], b["point"][1], b["kind"]))
     return road
 
 
@@ -150,6 +181,8 @@ def to_capnp_bytes(norm: dict, *, generated_at_unix_s: int = 0) -> bytes:
         r.cyclestreet = rn["cyclestreet"]
         r.residentialScore = rn["residentialScore"]
         r.comfortSpeed = rn["comfortSpeed"]
+        r.exitLanesRight = rn.get("exitLanesRight", 0)
+        r.exitLanesLeft = rn.get("exitLanesLeft", 0)
         pts = r.init("points", len(rn["points"]))
         for j, (lat, lon) in enumerate(rn["points"]):
             pts[j].lat = lat
@@ -161,6 +194,20 @@ def to_capnp_bytes(norm: dict, *, generated_at_unix_s: int = 0) -> bytes:
             cam_list[k].point.lon = cn["point"][1]
             cam_list[k].maxspeed = cn["maxspeed"]
             cam_list[k].kind = cn["kind"]
+        rbs = rn.get("roundabouts", [])
+        rb_list = r.init("roundabouts", len(rbs))
+        for k, rbn in enumerate(rbs):
+            rb_list[k].point.lat = rbn["point"][0]
+            rb_list[k].point.lon = rbn["point"][1]
+            rb_list[k].kind = rbn["kind"]
+            rb_list[k].radiusM = rbn["radiusM"]
+        bms = rn.get("bumps", [])
+        if bms:
+            bm_list = r.init("bumps", len(bms))
+            for k, bn in enumerate(bms):
+                bm_list[k].point.lat = bn["point"][0]
+                bm_list[k].point.lon = bn["point"][1]
+                bm_list[k].kind = bn["kind"]
     return tile.to_bytes()
 
 
@@ -201,8 +248,13 @@ def from_capnp_bytes(data: bytes) -> dict:
                 "cyclestreet": r.cyclestreet,
                 "residentialScore": r.residentialScore,
                 "comfortSpeed": r.comfortSpeed,
+                "exitLanesRight": r.exitLanesRight,
+                "exitLanesLeft": r.exitLanesLeft,
                 "points": [[p.lat, p.lon] for p in r.points],
                 "cameras": [{"point": [c.point.lat, c.point.lon],
                              "maxspeed": c.maxspeed, "kind": str(c.kind)} for c in r.cameras],
+                "roundabouts": [{"point": [rb.point.lat, rb.point.lon],
+                                 "kind": str(rb.kind), "radiusM": rb.radiusM} for rb in r.roundabouts],
+                "bumps": [{"point": [b.point.lat, b.point.lon], "kind": str(b.kind)} for b in r.bumps],
             } for r in tile.roads],
         }

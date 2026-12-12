@@ -105,7 +105,7 @@ class GatewayAdvisories:
 
     def _ensure(self):
         if self._sm is None:
-            from cereal import messaging
+            from openpilot.cereal import messaging
             self._sm = messaging.SubMaster(SERVICES)
         return self._sm
 

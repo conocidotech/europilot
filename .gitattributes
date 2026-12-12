@@ -1,8 +1,9 @@
-* text=auto
+* text=auto eol=lf
 
 # to move existing files into LFS:
 # git add --renormalize .
 *.onnx filter=lfs diff=lfs merge=lfs -text
+openpilot/selfdrive/modeld/models/big_*_tinygrad.pkl filter=lfs diff=lfs merge=lfs -text
 *.svg filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
 *.gif filter=lfs diff=lfs merge=lfs -text
@@ -10,5 +11,12 @@
 *.otf filter=lfs diff=lfs merge=lfs -text
 *.wav filter=lfs diff=lfs merge=lfs -text
 
-selfdrive/car/tests/test_models_segs.txt filter=lfs diff=lfs merge=lfs -text
-system/hardware/tici/updater filter=lfs diff=lfs merge=lfs -text
+openpilot/selfdrive/car/tests/test_models_segs.txt filter=lfs diff=lfs merge=lfs -text
+openpilot/common/hardware/comma/updater filter=lfs diff=lfs merge=lfs -text
+
+# europilot branding assets: kept as plain git blobs (tiny, <10 KB each) so the
+# device does not need an LFS fetch for them. openpilot's .lfsconfig points LFS
+# at comma's GitLab, where these objects do not exist, so LFS-tracking them would
+# leave the boot logo / wordmark as broken pointer files after an on-device flash.
+openpilot/selfdrive/assets/images/spinner_europilot.png !filter !diff !merge text=auto
+openpilot/selfdrive/assets/images/europilot_wordmark.png !filter !diff !merge text=auto

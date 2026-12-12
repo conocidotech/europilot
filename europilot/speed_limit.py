@@ -19,7 +19,17 @@ Merge-safe: this file is new and does not modify upstream openpilot logic.
 
 from europilot.rsa import speed_limit_from_can, RSA1_ADDR
 from europilot.advisories import mandatory_speed, advisory_speed
-from europilot.cruise import cruise_target_kph
+from europilot.cruise import (
+    cruise_target_kph,
+    curve_target_kph,
+    BUMP_ARM_M,
+    BUMP_PASS_HOLD_M,
+    RoundaboutExitHold,
+    bump_comfort_kph,
+    bump_target_kph,
+    roundabout_approach_kph,
+    roundabout_target_kph,
+)
 
 RATE_HZ = 5.0
 SERVICE = "euSpeedLimit"
@@ -27,6 +37,10 @@ SERVICE = "euSpeedLimit"
 # RSA is intermittent (~1 Hz, only when a sign is in view); hold the last
 # reading this long so it can take part in fusion between frames.
 RSA_HOLD_S = 8.0
+# One missed OSM match (GPS noise, low speed) must not flap the limit to "unknown".
+OSM_HOLD_S = 3.0
+# An input older than this is treated as absent (its daemon hung or died).
+INPUT_STALE_S = 1.0
 
 # Fusion priority, highest authority/currency first. A legally-binding live
 # matrix sign beats a sign the camera physically read now, which beats live
@@ -87,23 +101,52 @@ def _nl_hour() -> int | None:
         return None
 
 
+
+class OsmHold:
+    """Hold the last OSM limit for OSM_HOLD_S so a single missed match doesn't flap it."""
+
+    def __init__(self, hold_s: float = OSM_HOLD_S):
+        self._hold_s = hold_s
+        self._value: int | None = None
+        self._seen = 0.0
+
+    def update(self, value: int | None, now: float) -> int | None:
+        if value is not None:
+            self._value, self._seen = value, now
+            return value
+        if self._value is not None and now - self._seen <= self._hold_s:
+            return self._value
+        self._value = None
+        return None
+
 def main():
     import time
 
-    from cereal import messaging
+    from openpilot.cereal import messaging
     from openpilot.common.realtime import Ratekeeper
     from openpilot.common.swaglog import cloudlog
+
+    from europilot.loopwatch import LoopWatch
 
     pm = messaging.PubMaster([SERVICE])
     sm = messaging.SubMaster(["can", "euNdwMatrixSigns", "euMapAdvisory", "carState"])
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
+    watch = LoopWatch("europilot_speedlimitd", budget_s=3.0 / RATE_HZ)
 
     rsa_limit: int | None = None
     rsa_seen = 0.0
+    osm_held = OsmHold()
+    rb_hold = RoundaboutExitHold()
+    bump_hold = RoundaboutExitHold(hold_m=BUMP_PASS_HOLD_M, arm_m=BUMP_ARM_M)
+    prev_now: float | None = None
+
+    def fresh(svc: str, now: float) -> bool:
+        return sm.valid[svc] and sm.recv_frame[svc] > 0 and (now - sm.recv_time[svc]) <= INPUT_STALE_S
 
     # Advisory-only: never let a fault take the process down (that soft-disables
     # openpilot). Guard the loop body and publish a fail-closed heartbeat.
     while True:
+        watch.tick()
         try:
             sm.update(0)
             now = time.monotonic()
@@ -119,7 +162,7 @@ def main():
 
             # NDW from the matched matrix-sign message.
             signs = None
-            if sm.valid["euNdwMatrixSigns"] and sm.recv_frame["euNdwMatrixSigns"] > 0:
+            if fresh("euNdwMatrixSigns", now):
                 signs = sm["euNdwMatrixSigns"]
 
             # OSM posted limit + road class + next camera from the map advisory.
@@ -127,7 +170,14 @@ def main():
             road_class = ""
             cam_distance = None
             cam_limit = None
-            if sm.valid["euMapAdvisory"] and sm.recv_frame["euMapAdvisory"] > 0:
+            rb_distance = None
+            rb_kind = ""
+            rb_radius = 0
+            cv_distance = None
+            cv_radius = 0
+            bp_distance = None
+            bp_kind = ""
+            if fresh("euMapAdvisory", now):
                 adv = sm["euMapAdvisory"]
                 if adv.valid:
                     road_class = adv.roadClass
@@ -136,6 +186,18 @@ def main():
                     if adv.cameraDistance >= 0:
                         cam_distance = adv.cameraDistance
                         cam_limit = adv.cameraLimit if adv.cameraLimit > 0 else None
+                    if adv.roundaboutDistance >= 0:
+                        rb_distance = adv.roundaboutDistance
+                        rb_kind = adv.roundaboutKind
+                        rb_radius = adv.roundaboutRadiusM if adv.roundaboutRadiusM > 0 else 0
+                    if adv.bumpDistance >= 0:
+                        bp_distance = adv.bumpDistance
+                        bp_kind = adv.bumpKind
+                    if adv.curveDistance >= 0 and adv.curveRadiusM > 0:
+                        cv_distance = adv.curveDistance
+                        cv_radius = adv.curveRadiusM
+
+            osm = osm_held.update(osm, now)
 
             limit, source = fuse_speed_limit(
                 ndw_mandatory=mandatory_speed(signs),
@@ -145,21 +207,56 @@ def main():
                 time_of_day=motorway_day_limit(road_class, _nl_hour()),
             )
 
-            # The one control-affecting output: ease cruise toward the enforced
-            # limit approaching a camera. -1 unless easing is active this cycle.
-            v_ego_kph = sm["carState"].vEgo * 3.6 if sm.valid["carState"] else 0.0
-            cruise_target = cruise_target_kph(
+            # The control-affecting output: ease cruise approaching a camera
+            # (toward its limit) or a roundabout (toward a comfortable speed).
+            # Published as two independent targets so each opt-in toggle in the
+            # planner gates its own. -1 means no easing from that source this cycle.
+            v_ego_kph = sm["carState"].vEgo * 3.6 if fresh("carState", now) else 0.0
+            cam_target = cruise_target_kph(
                 camera_distance_m=cam_distance, camera_limit=cam_limit,
                 fused_limit_kph=limit, v_ego_kph=v_ego_kph,
             )
+            # Size the arrival speed to the roundabout, but never above the road
+            # limit (if we know one) -- you don't approach a 30-zone roundabout at 48.
+            rb_comfort = roundabout_approach_kph(rb_kind, rb_radius)
+            if limit and limit > 0:
+                rb_comfort = min(rb_comfort, limit)
+            rb_target = roundabout_target_kph(
+                roundabout_distance_m=rb_distance, v_ego_kph=v_ego_kph,
+                comfort_kph=rb_comfort,
+            )
+            # ... and keep that comfort speed as a cap through the ring and the exit.
+            rb_target = rb_hold.update(
+                roundabout_distance_m=rb_distance, comfort_kph=rb_comfort, v_ego_kph=v_ego_kph,
+                dt_s=(now - prev_now) if prev_now is not None else 0.0, approach_target=rb_target,
+            )
+            # Speed bumps: same ease-in, held as a cap until just past the bump.
+            bp_comfort = bump_comfort_kph(bp_kind)
+            if limit and limit > 0:
+                bp_comfort = min(bp_comfort, limit)
+            bp_target = bump_target_kph(bump_distance_m=bp_distance, v_ego_kph=v_ego_kph,
+                                        kind=bp_kind, limit_kph=limit)
+            bp_target = bump_hold.update(
+                roundabout_distance_m=bp_distance, comfort_kph=bp_comfort, v_ego_kph=v_ego_kph,
+                dt_s=(now - prev_now) if prev_now is not None else 0.0, approach_target=bp_target,
+            )
+            prev_now = now
 
-            m = messaging.new_message(SERVICE)
+            cv_target = curve_target_kph(
+                curve_distance_m=cv_distance, curve_radius_m=cv_radius, v_ego_kph=v_ego_kph,
+                road_class=road_class,
+            )
+
+            m = messaging.new_message(SERVICE, valid=True)  # daemon healthy; payload .valid = has data
             dat = m.euSpeedLimit
             dat.fetchMonoTime = int(now * 1e9)
             dat.valid = limit is not None
             dat.speedLimit = limit if limit is not None else -1
             dat.source = source
-            dat.cruiseTarget = cruise_target if cruise_target is not None else -1
+            dat.cruiseTarget = cam_target if cam_target is not None else -1
+            dat.roundaboutTarget = rb_target if rb_target is not None else -1
+            dat.curveTarget = cv_target if cv_target is not None else -1
+            dat.bumpTarget = bp_target if bp_target is not None else -1
             pm.send(SERVICE, m)
         except Exception:
             cloudlog.exception("europilot_speedlimitd iteration failed; publishing fail-closed")
@@ -169,6 +266,9 @@ def main():
                 m.euSpeedLimit.speedLimit = -1
                 m.euSpeedLimit.source = "none"
                 m.euSpeedLimit.cruiseTarget = -1
+                m.euSpeedLimit.roundaboutTarget = -1
+                m.euSpeedLimit.curveTarget = -1
+                m.euSpeedLimit.bumpTarget = -1
                 pm.send(SERVICE, m)
             except Exception:
                 cloudlog.exception("europilot_speedlimitd could not publish fail-closed heartbeat")
