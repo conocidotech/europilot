@@ -48,7 +48,7 @@ IGNORED_SAFETY_MODES = (SafetyModel.silent, SafetyModel.noOutput)
 # Europilot: advisory-only daemons. Their output can only ever slow the car (or show
 # a hint), and every consumer fails closed without it, so one of them dying must
 # not become processNotRunning -> soft disable / no entry. Still logged below.
-EUROPILOT_ADVISORY_PROCS = frozenset({"europilotd", "europilot_speedlimitd", "europilot_osmd", "europilot_heartbeatd"})
+EUROPILOT_ADVISORY_PROCS = frozenset({"europilotd", "europilot_speedlimitd", "europilot_osmd", "europilot_heartbeatd", "europilot_hudstreamd"})
 
 
 class SelfdriveD:
