@@ -84,6 +84,8 @@ procs = [
   # Europilot: heartbeat so the car shows up (online) on app.europilot.eu/devices.
   # always_run -- a parked car should still be visible; telemetry-only, fails safe.
   PythonProcess("europilot_heartbeatd", "europilot.heartbeat", always_run),
+  # Europilot: opt-in read-only status stream for the phone / Android Auto (EUROPILOT-79)
+  PythonProcess("europilot_hudstreamd", "europilot.hud_stream", lambda started, params, CP: params.get_bool("EuropilotHudStream")),
 
   NativeProcess("loggerd", "openpilot/system/loggerd", ["./loggerd"], logging),
   NativeProcess("encoderd", "openpilot/system/loggerd", ["./encoderd"], only_onroad),

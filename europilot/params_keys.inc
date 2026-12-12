@@ -5,3 +5,4 @@
     {"EuropilotRoundaboutEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise approaching roundabouts
     {"EuropilotCurveEasing", {PERSISTENT, BOOL}},  // opt-in: ease cruise approaching sharp bends (MTSC)
     {"EuropilotConfidenceDM", {PERSISTENT, BOOL}},  // opt-in: relax attention timeouts when model confidence is high
+    {"EuropilotHudStream", {PERSISTENT, BOOL}},  // opt-in: read-only status stream on the LAN for the phone/Android Auto (EUROPILOT-79)
