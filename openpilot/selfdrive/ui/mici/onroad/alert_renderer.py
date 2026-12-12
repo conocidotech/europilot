@@ -13,6 +13,7 @@ from openpilot.common.hardware import COMMA_HARDWARE
 from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel
+from openpilot.system.ui.lib.multilang import tr
 
 AlertSize = log.SelfdriveState.AlertSize
 AlertStatus = log.SelfdriveState.AlertStatus
@@ -295,7 +296,9 @@ class AlertRenderer(Widget):
     icon_side = alert_layout.icon.side if alert_layout.icon is not None else None
 
     # TODO: hack
-    alert_text1 = alert.text1.lower().replace('calibrating: ', 'calibrating:\n')
+    # europilot (EUROPILOT-74): alert text arrives in English from selfdrived;
+    # translate at display time so events.py (upstream) stays untouched.
+    alert_text1 = tr(alert.text1).lower().replace('calibrating: ', 'calibrating:\n')
     # TODO: there should be a common way to determine font size based on text length to maximize rect
     if len(alert_text1) <= 12:
       font_size = 92 - 10
@@ -322,7 +325,7 @@ class AlertRenderer(Widget):
     self._alert_text1_label.set_alignment(TextAlignment.LEFT if icon_side != 'left' else TextAlignment.RIGHT)
     self._alert_text1_label.render(text_rect1)
 
-    alert_text2 = alert.text2.lower()
+    alert_text2 = tr(alert.text2).lower()
 
     # randomize chars and length for testing
     if DEBUG:

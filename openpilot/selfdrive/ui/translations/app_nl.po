@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "1 jaar ritopslag"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "1. openpilot is a driver assistance system."
+msgstr "1. openpilot is een rijhulpsysteem."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "2. You must pay attention at all times."
+msgstr "2. Je moet altijd blijven opletten."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "24/7 LTE-verbinding"
@@ -32,9 +40,17 @@ msgstr "24/7 LTE-verbinding"
 msgid "2G"
 msgstr "2G"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "3. You must be ready to take over at any time."
+msgstr "3. Je moet altijd klaar zijn om het stuur over te nemen."
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
 msgstr "3G"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "4. You are fully responsible for driving the car."
+msgstr "4. Je bent volledig verantwoordelijk voor het besturen van de auto."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "5G"
@@ -48,17 +64,33 @@ msgstr "<br><br>Stuurvertraging-kalibratie is voltooid."
 msgid "<br><br>Steering lag calibration is {}% complete."
 msgstr "<br><br>Stuurvertraging-kalibratie is {}% voltooid."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "ACTIVE"
+msgstr "ACTIEF"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "TOEVOEGEN"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "AEB: Risk of Collision"
+msgstr "AEB: kans op aanrijding"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "APN Setting"
 msgstr "APN-instelling"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Access the device remotely using your SSH keys."
+msgstr "Benader het apparaat op afstand met je SSH-sleutels."
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Acknowledge Excessive Actuation"
 msgstr "Overmatige aansturing bevestigen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Adaptive Cruise Disabled"
+msgstr "Adaptieve cruise control uitgeschakeld"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Advanced"
@@ -72,9 +104,17 @@ msgstr "Agressief"
 msgid "Agree"
 msgstr "Akkoord"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Allow cellular data roaming."
+msgstr "Mobiele data in het buitenland (roaming) toestaan."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Always-On Driver Monitoring"
 msgstr "Altijd actieve bestuurdersmonitoring"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Any fast phone or laptop charger should be fine."
+msgstr "Elke snelle telefoon- of laptoplader is prima."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Are you sure you want to power off?"
@@ -92,18 +132,54 @@ msgstr "Weet je zeker dat je de kalibratie wilt resetten?"
 msgid "Are you sure you want to uninstall?"
 msgstr "Weet je zeker dat je wilt verwijderen?"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "BRAKE!"
+msgstr "REMMEN!"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/system/ui/widgets/network.py
 msgid "Back"
 msgstr "Terug"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Be ready to take over at any time"
+msgstr "Wees altijd klaar om het stuur over te nemen"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Become a comma prime member at connect.comma.ai"
 msgstr "Word comma prime lid op connect.comma.ai"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Big Model Failed"
+msgstr "Groot model mislukt"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Big Model Failed "
+msgstr "Groot model mislukt "
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Big Model Loading"
+msgstr "Groot model wordt geladen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Bookmark Saved"
+msgstr "Bladwijzer opgeslagen"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "Voeg connect.comma.ai toe aan je startscherm om het als app te gebruiken"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "CAN Bus Disconnected"
+msgstr "CAN-bus losgekoppeld"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "CAN Bus Disconnected: Check Connections"
+msgstr "CAN-bus losgekoppeld: controleer de aansluitingen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "CAN Bus Disconnected: Likely Faulty Cable"
+msgstr "CAN-bus losgekoppeld: waarschijnlijk defecte kabel"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "CHANGE"
@@ -130,12 +206,68 @@ msgstr "VERBINDEN..."
 msgid "Cabin Camera"
 msgstr "Interieurcamera"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibrating"
+msgstr "Kalibreren"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration Incomplete"
+msgstr "Kalibratie onvolledig"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration Invalid"
+msgstr "Kalibratie ongeldig"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration Invalid: Remount Device & Recalibrate"
+msgstr "Kalibratie ongeldig: monteer het apparaat opnieuw en kalibreer"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration in Progress"
+msgstr "Kalibratie bezig"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Frame Rate Low"
+msgstr "Camera-framerate laag"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Frame Rate Low: Reboot Your Device"
+msgstr "Camera-framerate laag: herstart je apparaat"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Malfunction"
+msgstr "Camerastoring"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Malfunction: Reboot Your Device"
+msgstr "Camerastoring: herstart je apparaat"
+
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "Annuleren"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cancel Pressed"
+msgstr "Annuleren ingedrukt"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Car Detected in Blindspot"
+msgstr "Auto in de dode hoek"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Car Not Ready"
+msgstr "Auto niet gereed"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Car Unrecognized"
+msgstr "Auto niet herkend"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Car in Blindspot"
+msgstr "Auto in de dode hoek"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
@@ -145,9 +277,17 @@ msgstr "Gelimiteerd mobiel dataverbruik"
 msgid "Change Language"
 msgstr "Taal wijzigen"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Changing Lanes"
+msgstr "Van rijstrook wisselen"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr "Het wijzigen van deze instelling herstart openpilot als de auto aan staat."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Choose the language of the screens and alerts. Alerts change right away; the rest of the screens after a restart."
+msgstr "Kies de taal van de schermen en meldingen. Meldingen wisselen direct; de rest van de schermen na een herstart."
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
@@ -157,13 +297,61 @@ msgstr "Klik op \"add new device\" en scan de QR-code rechts"
 msgid "Close"
 msgstr "Sluiten"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Communication Issue Between Processes"
+msgstr "Communicatieprobleem tussen processen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Confirm Lane Change"
+msgstr "Bevestig rijstrookwissel"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Contact comma.ai/support"
+msgstr "Neem contact op met comma.ai/support"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Control the car with a joystick for debugging."
+msgstr "Bestuur de auto met een joystick om te debuggen."
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Controls Mismatch"
+msgstr "Besturing komt niet overeen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise Fault: Restart the Car"
+msgstr "Cruisestoring: start de auto opnieuw"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise Fault: Restart the car to engage"
+msgstr "Cruisestoring: start de auto opnieuw om in te schakelen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise Is Off"
+msgstr "Cruise control staat uit"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
 msgstr "Huidige versie"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "SCHAKEL DIRECT UIT"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "DOWNLOADEN"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Dashcam Mode"
+msgstr "Dashcammodus"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Dashcam mode"
+msgstr "Dashcammodus"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Dashcam mode for unsupported car"
+msgstr "Dashcammodus voor niet-ondersteunde auto"
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline"
@@ -180,6 +368,14 @@ msgstr "Ontwikkelaar"
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Device"
 msgstr "Apparaat"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Device Remount Detected: Recalibrating"
+msgstr "Apparaat opnieuw gemonteerd: opnieuw kalibreren"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Device must be registered with the comma.ai backend to pair."
+msgstr "Het apparaat moet bij comma.ai geregistreerd zijn om te koppelen."
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Disengage on Accelerator Pedal"
@@ -201,13 +397,45 @@ msgstr "Schakel eerst openpilot uit om de kalibratie te resetten"
 msgid "Display speed in km/h instead of mph."
 msgstr "Snelheid weergeven in km/u in plaats van mph."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Do all of my segments get pulled in Firehose Mode?"
+msgstr "Worden in Firehose-modus al mijn segmenten opgehaald?"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Does it matter how or where I drive?"
+msgstr "Maakt het uit hoe of waar ik rijd?"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Does it matter which software I run?"
+msgstr "Maakt het uit welke software ik gebruik?"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
 msgstr "Dongle-ID"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Door Open"
+msgstr "Portier open"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Download"
 msgstr "Downloaden"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Drive to Calibrate"
+msgstr "Rijd om te kalibreren"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Driver Distracted"
+msgstr "Bestuurder afgeleid"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Driver Unresponsive"
+msgstr "Bestuurder reageert niet"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Driving Model Lagging"
+msgstr "Rijmodel loopt achter"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -229,8 +457,19 @@ msgstr "ETH"
 msgid "EXPERIMENTAL MODE ON"
 msgstr "EXPERIMENTELE MODUS ACTIEF"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Electronic Stability Control Active"
+msgstr "Elektronische stabiliteitscontrole actief"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Electronic Stability Control Disabled"
+msgstr "Elektronische stabiliteitscontrole uitgeschakeld"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Emergency Braking: Risk of Collision"
+msgstr "Noodremming: kans op aanrijding"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
-#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Enable"
 msgstr "Inschakelen"
 
@@ -266,6 +505,18 @@ msgstr "openpilot inschakelen"
 msgid "Enable the openpilot longitudinal control (alpha) toggle to allow Experimental mode."
 msgstr "Schakel de openpilot longitudinale regeling (alpha) in om de experimentele modus toe te staan."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Enabling this will switch to openpilot longitudinal control."
+msgstr "Als je dit inschakelt, neemt openpilot het gas geven en remmen over."
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Ensure road ahead is clear"
+msgstr "Zorg dat de weg vóór je vrij is"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "Ensure you're connected to the internet and try again."
+msgstr "Controleer of je met internet verbonden bent en probeer het opnieuw."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter APN"
 msgstr "Voer APN in"
@@ -290,6 +541,10 @@ msgstr "Voer je GitHub-gebruikersnaam in"
 msgid "Error"
 msgstr "Fout"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Excessive Actuation"
+msgstr "Te sterke aansturing"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Experimental Mode"
 msgstr "Experimentele modus"
@@ -302,6 +557,14 @@ msgstr "Experimentele modus is momenteel niet beschikbaar op deze auto omdat de 
 msgid "FORGETTING..."
 msgstr "VERGETEN..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
+msgstr "Kon de beschikbare branches niet ophalen. Controleer of je met internet verbonden bent en probeer het opnieuw."
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Fan Malfunction"
+msgstr "Ventilatorstoring"
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "Installatie voltooien"
@@ -311,6 +574,7 @@ msgid "Firehose"
 msgstr "Firehose"
 
 #: openpilot/selfdrive/ui/layouts/settings/firehose.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Firehose Mode"
 msgstr "Firehose-modus"
@@ -323,21 +587,41 @@ msgstr "Vergeten"
 msgid "Forget Wi-Fi Network \"{}\"?"
 msgstr "Wi-Fi-netwerk \"{}\" vergeten?"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Frequently Asked Questions"
+msgstr "Veelgestelde vragen"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "GOOD"
 msgstr "GOED"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Gear not D"
+msgstr "Niet in D"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
 msgstr "Ga naar https://connect.comma.ai op je telefoon"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
+msgstr "Geef SSH-toegang aan alle publieke sleutels in je GitHub-instellingen. Vul alleen je eigen gebruikersnaam in."
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "HOOG"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Harness Relay Malfunction"
+msgstr "Storing in het harness-relais"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "Verborgen netwerk"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "INACTIEF: verbind met een netwerk zonder datalimiet"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "INSTALL"
@@ -347,13 +631,33 @@ msgstr "INSTALLEREN"
 msgid "IP Address"
 msgstr "IP-adres"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "If it does not have a clear view of the driver, unplug and remount before continuing."
+msgstr "Heeft hij geen goed zicht op de bestuurder, koppel hem dan los en monteer hem opnieuw voordat je verdergaat."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
 msgstr "Update installeren"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Invalid LKAS setting"
+msgstr "Ongeldige LKAS-instelling"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Joystick Debug Mode"
 msgstr "Joystick-debugmodus"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Joystick Mode"
+msgstr "Joystickmodus"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "LKAS Fault: Restart the Car"
+msgstr "LKAS-storing: start de auto opnieuw"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "LKAS Fault: Restart the car to engage"
+msgstr "LKAS-storing: start de auto opnieuw om in te schakelen"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -363,14 +667,37 @@ msgstr "LADEN"
 msgid "LTE"
 msgstr "LTE"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Lane Departure Detected"
+msgstr "Rijstrook verlaten"
+
+#: openpilot/selfdrive/selfdrived/events.py
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "Laterale manoeuvremodus"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Loading..."
+msgstr "Laden..."
+
+#: openpilot/selfdrive/selfdrived/events.py
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Longitudinale manoeuvremodus"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Low Communication Rate Between Processes"
+msgstr "Trage communicatie tussen processen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Low Memory"
+msgstr "Weinig geheugen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Low Memory: Reboot Your Device"
+msgstr "Weinig geheugen: herstart je apparaat"
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "MAX"
 msgstr "MAX"
@@ -378,6 +705,14 @@ msgstr "MAX"
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "Maximaliseer je trainingsdata-uploads om de rijmodellen van openpilot te verbeteren."
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Model uncertain at this speed"
+msgstr "Model onzeker bij deze snelheid"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "Monitor the driver even when openpilot is not engaged."
+msgstr "Let ook op de bestuurder als openpilot niet is ingeschakeld."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "N/A"
@@ -391,6 +726,10 @@ msgstr "GEEN"
 msgid "Network"
 msgstr "Netwerk"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Next, we'll check if comma four can detect the driver properly."
+msgstr "Nu controleren we of de comma four de bestuurder goed kan zien."
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "Geen SSH-sleutels gevonden voor gebruiker '{}'"
@@ -398,6 +737,18 @@ msgstr "Geen SSH-sleutels gevonden voor gebruiker '{}'"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "Geen release-opmerkingen beschikbaar."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "No, we selectively pull a subset of your segments."
+msgstr "Nee, we halen een selectie van je segmenten op."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Nope, just drive as you normally would."
+msgstr "Nee, rijd gewoon zoals je altijd doet."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Not set"
+msgstr "Niet ingesteld"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
@@ -412,9 +763,17 @@ msgstr "OK"
 msgid "ONLINE"
 msgstr "ONLINE"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "On this car, openpilot defaults to the stock system's built-in ACC."
+msgstr "Op deze auto gebruikt openpilot standaard de ingebouwde ACC van de auto."
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Open"
 msgstr "Openen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Out of Storage"
+msgstr "Opslag vol"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
@@ -449,13 +808,61 @@ msgstr "Koppel je apparaat aan je comma-account"
 msgid "Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."
 msgstr "Koppel je apparaat met comma connect (connect.comma.ai) en activeer je comma prime-aanbieding."
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Parking Brake Engaged"
+msgstr "Parkeerrem aan"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Pay Attention"
+msgstr "Let op de weg"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Pay Attention to Engage"
+msgstr "Let op de weg om in te schakelen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Pedal Pressed"
+msgstr "Pedaal ingedrukt"
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Verbind met Wi-Fi om de eerste koppeling te voltooien"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Please connect to Wi-Fi to complete initial pairing."
+msgstr "Verbind met wifi om het koppelen af te ronden."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Please connect to Wi-Fi to fetch your key."
+msgstr "Verbind met wifi om je sleutel op te halen."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Please connect to Wi-Fi to update."
+msgstr "Verbind met wifi om bij te werken."
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Posenet Speed Invalid"
+msgstr "Posenet-snelheid ongeldig"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "Uitschakelen"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Press Resume"
+msgstr "Druk op Resume"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Press Resume to Exit Brake Hold"
+msgstr "Druk op Resume om Brake Hold te verlaten"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Press Resume to Exit Standstill"
+msgstr "Druk op Resume om stilstand te verlaten"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Press Set to Engage"
+msgstr "Druk op Set om in te schakelen"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Prevent large data uploads when on a metered Wi-Fi connection"
@@ -465,9 +872,21 @@ msgstr "Voorkom grote data-uploads bij een gelimiteerde Wi-Fi-verbinding"
 msgid "Prevent large data uploads when on a metered cellular connection"
 msgstr "Voorkom grote data-uploads bij een gelimiteerde mobiele verbinding"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Prevent large uploads over the cellular connection."
+msgstr "Geen grote uploads via de mobiele verbinding."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Preview the cabin camera to check driver monitoring visibility. The vehicle must be off."
+msgstr "Bekijk de interieurcamera om het zicht van de bestuurdersmonitoring te controleren. De auto moet uit staan."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Bekijk het beeld van de interieurcamera om te controleren of de bestuurdersmonitoring goed zicht heeft. (voertuig moet uit staan)"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Process Not Running"
+msgstr "Proces draait niet"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "QR Code Error"
@@ -485,10 +904,19 @@ msgstr "RESETTEN"
 msgid "REVIEW"
 msgstr "BEKIJKEN"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Radar Error: Restart the Car"
+msgstr "Radarfout: start de auto opnieuw"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Radar Temporarily Unavailable"
+msgstr "Radar tijdelijk niet beschikbaar"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reboot"
 msgstr "Herstarten"
 
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Reboot Device"
 msgstr "Apparaat herstarten"
@@ -496,6 +924,10 @@ msgstr "Apparaat herstarten"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Herstarten en updaten"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Reboot your Device"
+msgstr "Herstart je apparaat"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
@@ -517,6 +949,10 @@ msgstr "Regelgeving"
 msgid "Relaxed"
 msgstr "Ontspannen"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Release Brake to Engage"
+msgstr "Laat de rem los om in te schakelen"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Remote access"
 msgstr "Toegang op afstand"
@@ -524,6 +960,14 @@ msgstr "Toegang op afstand"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Remote snapshots"
 msgstr "Snapshots op afstand"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Remount Detected: Recalibrating"
+msgstr "Opnieuw gemonteerd: opnieuw kalibreren"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
+msgstr "Monteer opnieuw als je gezicht wordt afgedekt of als de bestuurdersmonitoring je gezicht moeilijk kan volgen."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
@@ -537,6 +981,34 @@ msgstr "Resetten"
 msgid "Reset Calibration"
 msgstr "Kalibratie resetten"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid ""
+"Restart the car to retry,\n"
+"small model is still available"
+msgstr ""
+"Start de auto opnieuw om het nog eens te proberen,\n"
+"het kleine model is nog beschikbaar"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Resume Driving Manually"
+msgstr "Rijd zelf verder"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Reverse"
+msgstr "Achteruit"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid ""
+"Reverse\n"
+"Gear"
+msgstr ""
+"Achteruit-\n"
+"versnelling"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Reverse Gear"
+msgstr "Achteruitversnelling"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
 msgstr "Trainingsgids bekijken"
@@ -544,6 +1016,18 @@ msgstr "Trainingsgids bekijken"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review the rules, features, and limitations of openpilot"
 msgstr "Bekijk de regels, functies en beperkingen van openpilot"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Risk of Collision"
+msgstr "Kans op aanrijding"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Run lateral maneuvers for testing steering control."
+msgstr "Voer laterale manoeuvres uit om de stuurregeling te testen."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Run longitudinal maneuvers for testing gas and brake control."
+msgstr "Voer longitudinale manoeuvres uit om gas en remmen te testen."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "SELECT"
@@ -553,9 +1037,21 @@ msgstr "SELECTEREN"
 msgid "SSH Keys"
 msgstr "SSH-sleutels"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "SSH keys"
+msgstr "SSH-sleutels"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Wi-Fi-netwerken zoeken..."
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Seatbelt Unlatched"
+msgstr "Gordel los"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Security Key Not Available"
+msgstr "Beveiligingssleutel niet beschikbaar"
 
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Select"
@@ -569,9 +1065,37 @@ msgstr "Selecteer een branch"
 msgid "Select a language"
 msgstr "Selecteer een taal"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Selfdrive Process Lagging: Reboot Your Device"
+msgstr "Selfdrive-proces loopt achter: herstart je apparaat"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Sensor Data Invalid"
+msgstr "Sensordata ongeldig"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Serial"
 msgstr "Serienummer"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
+msgstr "Stel de APN in die je mobiele provider vereist. Laat leeg voor automatische instelling."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Share the device's internet connection through a Wi-Fi hotspot."
+msgstr "Deel de internetverbinding van het apparaat via een wifi-hotspot."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Sharing your data with comma helps improve openpilot for everyone."
+msgstr "Door je data met comma te delen help je openpilot voor iedereen te verbeteren."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Show touch locations and the UI frame rate."
+msgstr "Toon aanraakpunten en de framerate van de UI."
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Slow down to engage"
+msgstr "Rem af om in te schakelen"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Snooze Update"
@@ -581,14 +1105,76 @@ msgstr "Update uitstellen"
 msgid "Software"
 msgstr "Software"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Speed Too High"
+msgstr "Snelheid te hoog"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Speed too low"
+msgstr "Snelheid te laag"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
 msgstr "Standaard"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steer Left"
+msgstr "Stuur naar links"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steer Left to Start Lane Change Once Safe"
+msgstr "Stuur naar links om van rijstrook te wisselen zodra het veilig is"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steer Right"
+msgstr "Stuur naar rechts"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steer Right to Start Lane Change Once Safe"
+msgstr "Stuur naar rechts om van rijstrook te wisselen zodra het veilig is"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steering Assist Temporarily Unavailable"
+msgstr "Stuurhulp tijdelijk niet beschikbaar"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steering Pressed"
+msgstr "Stuur vastgehouden"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steering Temporarily Unavailable"
+msgstr "Sturen tijdelijk niet beschikbaar"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Stock AEB: Risk of Collision"
+msgstr "AEB auto: kans op aanrijding"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Stock LKAS: Lane Departure Detected"
+msgstr "LKAS auto: rijstrook verlaten"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "System Initializing"
+msgstr "Systeem wordt gestart"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "System Lagging"
+msgstr "Systeem loopt achter"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "System Overheated"
+msgstr "Systeem oververhit"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "Systeem reageert niet"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "TAKE CONTROL"
+msgstr "NEEM HET STUUR OVER"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "TAKE CONTROL IMMEDIATELY"
 msgstr "NEEM DIRECT HET STUUR OVER"
@@ -596,6 +1182,10 @@ msgstr "NEEM DIRECT HET STUUR OVER"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "TEMP"
 msgstr "TEMP"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Take Control"
+msgstr "Neem het stuur over"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Target Branch"
@@ -608,6 +1198,26 @@ msgstr "Tethering-wachtwoord"
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Schakelaars"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Too Distracted"
+msgstr "Te afgeleid"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Touch Steering Wheel"
+msgstr "Raak het stuur aan"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "Raak het stuur aan: geen gezicht gezien"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Turn Exceeds Steering Limit"
+msgstr "Bocht te scherp voor de stuurgrens"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
+msgstr "Navigatie met routekaart en aanwijzingen. Stel een bestemming in via comma connect."
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "UI Debug Mode"
@@ -629,6 +1239,10 @@ msgstr "Verwijderen"
 msgid "Unknown"
 msgstr "Onbekend"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Unknown Vehicle Variant"
+msgstr "Onbekende voertuigvariant"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
 msgstr "Updates worden alleen gedownload als de auto uit staat."
@@ -637,9 +1251,17 @@ msgstr "Updates worden alleen gedownload als de auto uit staat."
 msgid "Upgrade Now"
 msgstr "Nu upgraden"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "Upload cabin camera data to help improve driver monitoring."
+msgstr "Upload beelden van de interieurcamera om de bestuurdersmonitoring te verbeteren."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Upload data from the cabin camera and help improve the driver monitoring algorithm."
 msgstr "Upload beelden van de interieurcamera en help het algoritme voor bestuurdersmonitoring te verbeteren."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Use Android Debug Bridge (ADB) over USB or the network."
+msgstr "Gebruik Android Debug Bridge (ADB) via USB of het netwerk."
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Use Metric System"
@@ -653,6 +1275,27 @@ msgstr "VOERTUIG"
 msgid "VIEW"
 msgstr "BEKIJKEN"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Vehicle Sensors Calibrating"
+msgstr "Voertuigsensoren kalibreren"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Vehicle Sensors Invalid"
+msgstr "Voertuigsensoren ongeldig"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Vehicle Steering Time Limit"
+msgstr "Stuurtijdlimiet van de auto"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "WARNING: This branch is not tested"
+msgstr "WAARSCHUWING: deze branch is niet getest"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
+msgstr "WAARSCHUWING: alpha longitudinale regeling kan de automatische noodrem (AEB) uitschakelen"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
 msgstr "Wacht op start"
@@ -660,6 +1303,10 @@ msgstr "Wacht op start"
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Welcome to openpilot"
 msgstr "Welkom bij openpilot"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "What's a good USB-C adapter?"
+msgstr "Wat is een goede USB-C-adapter?"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "When enabled, pressing the accelerator pedal will disengage openpilot."
@@ -677,6 +1324,14 @@ msgstr "Gelimiteerd Wi-Fi-netwerk"
 msgid "Wrong password"
 msgstr "Verkeerd wachtwoord"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Yes, only upstream openpilot (and particular forks) are able to be used for training."
+msgstr "Ja, alleen upstream openpilot (en bepaalde forks) kunnen voor training worden gebruikt."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "You must accept the Terms & Conditions to use openpilot."
+msgstr "Je moet de voorwaarden accepteren om openpilot te gebruiken."
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "You must accept the Terms and Conditions in order to use openpilot."
 msgstr "Je moet de algemene voorwaarden accepteren om openpilot te gebruiken."
@@ -685,9 +1340,48 @@ msgstr "Je moet de algemene voorwaarden accepteren om openpilot te gebruiken."
 msgid "You must accept the Terms and Conditions to use openpilot. Read the latest terms at https://comma.ai/terms before continuing."
 msgstr "Je moet de algemene voorwaarden accepteren om openpilot te gebruiken. Lees de laatste voorwaarden op https://comma.ai/terms voordat je verdergaat."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"accept\n"
+"terms"
+msgstr ""
+"voorwaarden\n"
+"accepteren"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "add profile"
+msgstr "profiel toevoegen"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "allow data uploading"
+msgstr "data-upload toestaan"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "alpha longitudinal"
+msgstr "alpha longitudinaal"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "always-on driver monitor"
+msgstr "altijd bestuurdersmonitoring"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "apn settings"
+msgstr "apn-instellingen"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "cabin camera data"
+msgstr "interieurcamerabeelden"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 #: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
 msgid "camera starting"
 msgstr "camera wordt gestart"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "cellular metered"
+msgstr "mobiel met datalimiet"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
@@ -697,33 +1391,179 @@ msgstr "controleren..."
 msgid "comma prime"
 msgstr "comma prime"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "connect lets you review recent driving footage and bookmark events."
+msgstr "Met connect bekijk je recente rijbeelden en markeer je momenten."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "connect.comma.ai"
+msgstr "connect.comma.ai"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"decline &\n"
+"uninstall"
+msgstr ""
+"weigeren &\n"
+"verwijderen"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "default"
 msgstr "standaard"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "developer"
+msgstr "ontwikkelaar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "device"
+msgstr "apparaat"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "do you want to share video data for training?"
+msgstr "wil je videobeelden delen voor training?"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "down"
 msgstr "beneden"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "download update"
+msgstr "update downloaden"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "downloading..."
 msgstr "downloaden..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"driver\n"
+"camera preview"
+msgstr ""
+"bestuurders-\n"
+"camera bekijken"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"driver monitoring\n"
+"check"
+msgstr ""
+"bestuurdersmonitoring\n"
+"controleren"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "driving personality"
+msgstr "rijstijl"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "edit"
+msgstr "bewerken"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enable ADB"
+msgstr "ADB inschakelen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enable SSH"
+msgstr "SSH inschakelen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid ""
+"enable alpha\n"
+"longitudinal"
+msgstr ""
+"alpha longitudinaal\n"
+"inschakelen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "enable openpilot"
+msgstr "openpilot inschakelen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enable roaming"
+msgstr "roaming inschakelen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enable tethering"
+msgstr "hotspot inschakelen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enabling alpha longitudinal"
+msgstr "alpha longitudinaal inschakelen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enter APN..."
+msgstr "APN invoeren..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enter GitHub username..."
+msgstr "GitHub-gebruikersnaam invoeren..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "enter a nickname..."
+msgstr "bijnaam invoeren..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "enter password..."
+msgstr "wachtwoord invoeren..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "experimental mode"
+msgstr "experimentele modus"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "failed to check for update"
 msgstr "controleren op updates mislukt"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "failed to update"
+msgstr "bijwerken mislukt"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "finalizing update..."
 msgstr "update wordt afgerond..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "finish setup"
+msgstr "installatie afronden"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "firehose"
+msgstr "firehose"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "voor \"{}\""
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "forgetting..."
+msgstr "vergeten..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid ""
+"joystick debug\n"
+"mode"
+msgstr ""
+"joystick-\n"
+"debugmodus"
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/u"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "lane departure warnings"
+msgstr "rijstrookwaarschuwingen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "language"
+msgstr "taal"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "lateral maneuver mode"
+msgstr "laterale manoeuvremodus"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -733,26 +1573,92 @@ msgstr "laat leeg voor automatische configuratie"
 msgid "left"
 msgstr "links"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "locationd Permanent Error"
+msgstr "locationd: blijvende fout"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "locationd Temporary Error"
+msgstr "locationd: tijdelijke fout"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "longitudinal maneuver mode"
+msgstr "longitudinale manoeuvremodus"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "looking for driver"
+msgstr "bestuurder zoeken"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"make sure comma\n"
+"four can see your face"
+msgstr ""
+"zorg dat de comma\n"
+"four je gezicht ziet"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "manage prime"
+msgstr "prime beheren"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "gelimiteerd"
 
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
 msgstr "mph"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "navigation (alpha)"
+msgstr "navigatie (alpha)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "network"
+msgstr "netwerk"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "network usage"
+msgstr "netwerkgebruik"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "nooit"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "nickname"
+msgstr "bijnaam"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "no alerts"
+msgstr "geen meldingen"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "no, don't upload"
+msgstr "nee, niet uploaden"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "not connected"
+msgstr "niet verbonden"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "not in range"
+msgstr "buiten bereik"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "now"
 msgstr "nu"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "openpilot Canceled"
+msgstr "openpilot geannuleerd"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
 msgstr "openpilot longitudinale regeling (alpha)"
 
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "openpilot Unavailable"
 msgstr "openpilot niet beschikbaar"
@@ -765,17 +1671,162 @@ msgstr "openpilot longitudinale regeling kan in een toekomstige update komen."
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
 msgstr "openpilot vereist dat het apparaat binnen 4° links of rechts en binnen 5° omhoog of 9° omlaag is gemonteerd."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot uses the cabin camera to check if the driver is distracted."
+msgstr "openpilot gebruikt de interieurcamera om te controleren of de bestuurder is afgeleid."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "or go to https://comma.ai/terms"
+msgstr "of ga naar https://comma.ai/terms"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid ""
+"pair to connect\n"
+"to view"
+msgstr ""
+"koppel met connect\n"
+"om te bekijken"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "paramsd Permanent Error"
+msgstr "paramsd: blijvende fout"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "paramsd Temporary Error"
+msgstr "paramsd: tijdelijke fout"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr "prime geeft het apparaat 24/7 LTE en 1 jaar cloudopslag in connect."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime also includes commacare extended device warranty."
+msgstr "prime bevat ook commacare, verlengde garantie op het apparaat."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr "Met prime bekijk je live beeld en de GPS-locatie op afstand in connect."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "record & upload cabin camera"
+msgstr "interieurcamera opnemen & uploaden"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "record & upload mic audio"
+msgstr "microfoongeluid opnemen & uploaden"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "regulatory info"
+msgstr "wettelijke informatie"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"review\n"
+"training guide"
+msgstr ""
+"trainingsgids\n"
+"bekijken"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "right"
 msgstr "rechts"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "scan QR code"
+msgstr "scan de QR-code"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "scan QR code or visit connect.comma.ai"
+msgstr "scan de QR-code of ga naar connect.comma.ai"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to open\n"
+"device prime settings"
+msgstr ""
+"scan om de prime-\n"
+"instellingen te openen"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "scroll for details"
+msgstr "scroll voor details"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "scroll to continue"
+msgstr "scroll om verder te gaan"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "slide to delete"
+msgstr "schuif om te verwijderen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "slide to forget"
+msgstr "schuif om te vergeten"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "software"
+msgstr "software"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "swipe for QR code"
+msgstr "veeg voor QR-code"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "take control"
+msgstr "neem het stuur over"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"terms &\n"
+"conditions"
+msgstr ""
+"algemene\n"
+"voorwaarden"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"terms and\n"
+"conditions"
+msgstr ""
+"algemene\n"
+"voorwaarden"
+
+#: openpilot/selfdrive/ui/mici/tests/test_widget_leaks.py
+msgid "test"
+msgstr "test"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "tethering password"
+msgstr "hotspotwachtwoord"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "toggles"
+msgstr "schakelaars"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "turn exceeds limit"
+msgstr "bocht te scherp"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "ui debug mode"
+msgstr "ui-debugmodus"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "unmetered"
 msgstr "ongelimiteerd"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "unsupported"
+msgstr "niet ondersteund"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "up"
 msgstr "boven"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "up to date"
+msgstr "up-to-date"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "up to date, last checked never"
@@ -788,6 +1839,22 @@ msgstr "up-to-date, laatst gecontroleerd: {}"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "update available"
 msgstr "update beschikbaar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"updater failed\n"
+"to respond"
+msgstr ""
+"updater reageert\n"
+"niet"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "use metric units"
+msgstr "metrische eenheden"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "what is openpilot?"
+msgstr "wat is openpilot?"
 
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"
@@ -812,6 +1879,12 @@ msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} minuut geleden"
 msgstr[1] "{} minuten geleden"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "{} segment of your driving is in the training dataset so far."
+msgid_plural "{} segments of your driving is in the training dataset so far."
+msgstr[0] "{} segment van je ritten zit tot nu toe in de trainingsdataset."
+msgstr[1] "{} segmenten van je ritten zitten tot nu toe in de trainingsdataset."
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
