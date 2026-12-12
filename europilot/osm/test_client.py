@@ -228,3 +228,54 @@ class TestDiskCache:
                           transport=Transport(_store()), cache_dir=str(blocker))
         assert c.sync(*POSE) is True
         assert c.match(*POSE, heading=90.0).valid
+
+
+class TestResidency:
+    """EUROPILOT-73: only tiles near the car stay decoded; the rest waits on disk."""
+
+    @pytest.fixture(autouse=True)
+    def _sync_threads(self, monkeypatch):
+        class _SyncThread:
+            def __init__(self, target, daemon=None):
+                self._target = target
+
+            def start(self):
+                self._target()
+
+        monkeypatch.setattr(client_mod.threading, "Thread", _SyncThread)
+
+    def _client(self, tmp_path, transport=None):
+        return OsmTileClient(host="http://gw", pubkey_b64=PUB_B64,
+                             transport=transport or Transport(_store()), cache_dir=str(tmp_path))
+
+    def test_driving_away_evicts_and_coming_back_reloads_from_disk(self, tmp_path):
+        tr = Transport(_store())
+        c = self._client(tmp_path, tr)
+        c.poll(*POSE)
+        assert c.match(*POSE, heading=90.0).valid is True
+
+        away = (POSE[0] + 0.75, POSE[1])               # 3 tiles north, same 2-degree group
+        assert group_of(*tile_of(*away)) == GROUP
+        c.poll(*away)
+        assert TILE not in c._roads                    # decoded roads dropped ...
+        assert TILE in c._hash                         # ... but still known and verified
+        assert c.match(*POSE, heading=90.0).valid is False
+
+        n_tiles = len([u for u in tr.calls if "/osm/tile" in u])
+        c.poll(*POSE)                                  # back: decoded again from disk
+        assert c.match(*POSE, heading=90.0).valid is True
+        assert len([u for u in tr.calls if "/osm/tile" in u]) == n_tiles   # not over LTE
+
+    def test_resident_set_is_bounded(self, tmp_path):
+        c = self._client(tmp_path)
+        c.poll(*POSE)
+        for k in range(1, 7):                          # a drive across the group
+            c.poll(POSE[0] + 0.25 * k, POSE[1] + 0.25 * k)
+            assert len(c._roads) <= (2 * client_mod.RESIDENT_RADIUS + 1) ** 2
+
+    def test_without_disk_cache_nothing_is_evicted(self):
+        c = OsmTileClient(host="http://gw", pubkey_b64=PUB_B64,
+                          transport=Transport(_store()), cache_dir=None)
+        c.poll(*POSE)
+        c.poll(POSE[0] + 0.75, POSE[1])
+        assert TILE in c._roads                        # could not come back, so it stays
