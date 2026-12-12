@@ -11,6 +11,7 @@ Exit 0 = within budget, 2 = an unlisted touchpoint (or a stale list entry),
 never reported as "within budget".
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -45,7 +46,8 @@ def listed_files(text: str) -> set[str]:
 
 def main() -> int:
   try:
-    base = BASE_FILE.read_text().strip()
+    # upstream_sync.py measures a candidate base before it is written (EUROPILOT-76)
+    base = os.environ.get("UPSTREAM_BASE_OVERRIDE") or BASE_FILE.read_text().strip()
     git("cat-file", "-e", f"{base}^{{commit}}")
     files = modified_upstream_files(base)
   except (OSError, subprocess.CalledProcessError) as e:
