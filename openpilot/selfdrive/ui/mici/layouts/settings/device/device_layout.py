@@ -9,15 +9,18 @@ from openpilot.common.time_helpers import system_time_valid
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
-from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigMultiToggle
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.mici.layouts.onboarding import TrainingGuide, TermsPage
 from openpilot.system.ui.lib.application import gui_app, MousePos
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import tr, tr_noop, multilang
 from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
 from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
+
+
+LANGUAGE_DESCRIPTION = tr_noop("Choose the language of the screens and alerts. Alerts change right away; the rest of the screens after a restart.")
 
 
 class ReviewTermsPage(TermsPage, NavScroller):
@@ -189,6 +192,19 @@ class DeviceLayoutMici(NavScroller):
     review_training_guide_btn.set_click_callback(lambda: gui_app.push_widget(ReviewTrainingGuide(completed_callback=lambda: gui_app.pop_widgets_to(self))))
     review_training_guide_btn.set_enabled(lambda: ui_state.is_offroad())
 
+    # europilot (EUROPILOT-74): the mici had no language choice at all. A pill is
+    # drawn per option, so offer English + Dutch (plus the current language if
+    # it is set to something else). Alerts follow at once; labels that were
+    # built already change after a restart, which the description says.
+    language_names = ["English", "Nederlands"]
+    current_name = multilang.codes.get(multilang.language, "English")
+    if current_name not in language_names:
+      language_names.append(current_name)
+    language_btn = BigMultiToggle("language", language_names,
+                                  select_callback=lambda name: multilang.change_language(multilang.languages[name]),
+                                  description=LANGUAGE_DESCRIPTION)
+    language_btn.set_value(current_name)
+
     terms_btn = BigButton("terms &\nconditions", "", gui_app.texture("icons_mici/settings/device/info.png", 64, 64))
     terms_btn.set_click_callback(lambda: gui_app.push_widget(ReviewTermsPage()))
 
@@ -197,6 +213,7 @@ class DeviceLayoutMici(NavScroller):
       self._pairing_button,
       review_training_guide_btn,
       cabin_cam_btn,
+      language_btn,
       terms_btn,
       regulatory_btn,
       reset_calibration_btn,
