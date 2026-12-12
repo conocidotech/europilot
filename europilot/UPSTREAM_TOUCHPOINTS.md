@@ -21,12 +21,12 @@ without a story code.
 | `openpilot/cereal/custom.capnp` | our message structs in the reserved CustomReservedN slots (comma's sanctioned place) | EUROPILOT-63 | keep (by design) |
 | `openpilot/cereal/log.capnp` | renames customReserved0/1/3 to euNdwMatrixSigns/euMapAdvisory/euSpeedLimit; IDs @107/@108/@110 unchanged, as the comment in log.capnp prescribes | — | keep (rename is upstream's own instruction; contradicts story criterion 5) |
 | `openpilot/cereal/services.py` | registers our services | — | hook: target touchpoint |
-| `openpilot/common/params_keys.h` | Europilot params (confidence relax, bump easing) | EUROPILOT-60, EUROPILOT-63 | yes: one include of our own keys file |
-| `openpilot/selfdrive/controls/lib/longitudinal_planner.py` | bump easing in the planner | EUROPILOT-63 | yes: one call into europilot/ |
-| `openpilot/selfdrive/controls/plannerd.py` | optional eu inputs to the planner | — | yes: one call into europilot/ |
-| `openpilot/selfdrive/monitoring/policy.py` | confidence relax for driver monitoring | EUROPILOT-60 | yes: one call into europilot/ |
+| `openpilot/common/params_keys.h` | Europilot params (confidence relax, bump easing) | EUROPILOT-60, EUROPILOT-63 | done (EUROPILOT-75): one `#include` of `europilot/params_keys.inc` |
+| `openpilot/selfdrive/controls/lib/longitudinal_planner.py` | bump easing in the planner | EUROPILOT-63 | done (EUROPILOT-75): 3 hook lines into `europilot/easing.py` |
+| `openpilot/selfdrive/controls/plannerd.py` | optional eu inputs to the planner | — | keep: already one statement; its test reads this file |
+| `openpilot/selfdrive/monitoring/policy.py` | confidence relax for driver monitoring | EUROPILOT-60 | done (EUROPILOT-75): 6 hook lines into `europilot/dm_relax.py` |
 | `openpilot/selfdrive/selfdrived/events.py` | speedTooHigh chimes once instead of repeating | — | review |
-| `openpilot/selfdrive/selfdrived/selfdrived.py` | eu inputs in selfdrived | — | review |
+| `openpilot/selfdrive/selfdrived/selfdrived.py` | advisory europilot processes never cause processNotRunning | — | keep: two lines; its test reads this file |
 | `openpilot/selfdrive/ui/installer/installer.cc` | origin points at conocidotech/europilot | EUROPILOT-43 | keep (by design) |
 | `openpilot/selfdrive/ui/layouts/home.py` | europilot wordmark in the header | — | UI entrypoint candidate |
 | `openpilot/selfdrive/ui/mici/layouts/home.py` | europilot branding on the comma four home | — | UI entrypoint candidate |

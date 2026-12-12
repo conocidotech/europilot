@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import math
-import time
 import numpy as np
 
 import openpilot.cereal.messaging as messaging
@@ -11,31 +10,12 @@ from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
-
-# Europilot easing guards: only act on a fresh euSpeedLimit, and never on an
-# implausibly low target (a parse bug must not crawl the car down).
-EU_STALE_S = 1.0
-EU_MIN_TARGET_KPH = 30
-# A small roundabout is genuinely taken at ~20 km/h (europilot.cruise
-# ROUNDABOUT_MINI_KPH); with the 30 floor every small-roundabout target was
-# silently dropped (route 0000037c). Still a floor, just the roundabout's own.
-EU_MIN_ROUNDABOUT_KPH = 20
-# Speed bumps are taken at 15-25 km/h (europilot.cruise BUMP_KPH); their own floor.
-EU_MIN_BUMP_KPH = 15
-
-
-def eu_target_ok(target_kph, floor_kph: float = EU_MIN_TARGET_KPH) -> bool:
-  return target_kph >= floor_kph
-
-
-def eu_fresh(recv_time: float, now: float) -> bool:
-  return recv_time > 0 and (now - recv_time) <= EU_STALE_S
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc, LongitudinalPlanSource
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan, should_stop
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
-from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from europilot.easing import CruiseEasing, EU_MIN_BUMP_KPH, EU_MIN_ROUNDABOUT_KPH, EU_MIN_TARGET_KPH, EU_STALE_S, eu_fresh, eu_target_ok  # noqa: F401  europilot
 
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
 A_CRUISE_MAX_BP = [0., 10.0, 25., 40.]
@@ -92,12 +72,7 @@ class LongitudinalPlanner:
     self.v_desired_trajectory = np.zeros(CONTROL_N)
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
-
-    # Europilot: opt-in approach cruise easing (off by default). Read once.
-    self._eu_camera_easing = Params().get_bool("EuropilotCameraEasing")
-    self._eu_roundabout_easing = Params().get_bool("EuropilotRoundaboutEasing")
-    self._eu_bump_easing = Params().get_bool("EuropilotBumpEasing")
-    self._eu_curve_easing = Params().get_bool("EuropilotCurveEasing")
+    self._eu_easing = CruiseEasing()  # europilot: opt-in approach cruise easing
 
   def update(self, sm):
     if len(sm['carControl'].orientationNED) == 3:
@@ -136,33 +111,7 @@ class LongitudinalPlanner:
     # No change cost when user is controlling the speed, or when standstill
     prev_accel_constraint = not (reset_state or sm['carState'].standstill)
 
-    # Europilot easing (opt-in): cap cruise toward the enforced limit approaching
-    # a speed camera, and/or toward a comfortable speed approaching a roundabout.
-    # A min(), so it can only slow, never speed up; the MPC clips any cruise
-    # target to a comfort decel, so this is always a gentle taper, never a hard
-    # brake. Engaged-only, and the gas pedal releases it. Each source has its own
-    # opt-in toggle, so they gate independently.
-    # Both toggles off (the default) short-circuits before euSpeedLimit is touched,
-    # so the stock path -- and stock test harnesses that pass a plain dict -- is unchanged.
-    eu_easing = self._eu_camera_easing or self._eu_roundabout_easing or self._eu_curve_easing or self._eu_bump_easing
-    if (eu_easing and not reset_state and not sm['carState'].gasPressed and sm.valid['euSpeedLimit']
-        and eu_fresh(sm.recv_time['euSpeedLimit'], time.monotonic())):
-      if self._eu_camera_easing and eu_target_ok(sm['euSpeedLimit'].cruiseTarget):
-        v_cruise = min(v_cruise, sm['euSpeedLimit'].cruiseTarget * CV.KPH_TO_MS)
-      # Roundabout easing yields to the driver taking over for the roundabout:
-      # released the moment they apply steering (not just the gas).
-      if (self._eu_roundabout_easing and eu_target_ok(sm['euSpeedLimit'].roundaboutTarget, EU_MIN_ROUNDABOUT_KPH)
-          and not sm['carState'].steeringPressed):
-        v_cruise = min(v_cruise, sm['euSpeedLimit'].roundaboutTarget * CV.KPH_TO_MS)
-      # Curve easing (MTSC) likewise yields to the driver steering through the bend.
-      if (self._eu_curve_easing and eu_target_ok(sm['euSpeedLimit'].curveTarget)
-          and not sm['carState'].steeringPressed):
-        v_cruise = min(v_cruise, sm['euSpeedLimit'].curveTarget * CV.KPH_TO_MS)
-      # Speed bumps likewise; a cap, so it never brakes below what the model chose.
-      if (self._eu_bump_easing and eu_target_ok(sm['euSpeedLimit'].bumpTarget, EU_MIN_BUMP_KPH)
-          and not sm['carState'].steeringPressed):
-        v_cruise = min(v_cruise, sm['euSpeedLimit'].bumpTarget * CV.KPH_TO_MS)
-
+    v_cruise = self._eu_easing.apply(v_cruise, sm, reset_state)  # europilot
     self.mpc.set_weights(prev_accel_constraint, personality=sm['selfdriveState'].personality)
     self.mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)
     self.mpc.update(sm['radarState'], personality=sm['selfdriveState'].personality)
