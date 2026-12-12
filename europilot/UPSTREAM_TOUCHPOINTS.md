@@ -43,3 +43,28 @@ without a story code.
 | `openpilot/system/manager/process_config.py` | registers our processes | — | hook: target touchpoint |
 | `openpilot/system/ui/spinner.py` | europilot boot logo | — | review |
 | `uv.lock` | cryptography for Ed25519 | EUROPILOT-63 | regenerate after a sync, never hand-merge |
+
+## Syncing to a new upstream release (EUROPILOT-76)
+
+```
+git fetch upstream --tags
+python europilot/tools/upstream_sync.py v0.11.3          # worktree ../europilot-sync-v0.11.3
+```
+
+The script replays our **net** diff (`UPSTREAM_BASE..master`) onto the release in a separate
+worktree on `sync/<tag>`; master is never touched. A plain rebase does not work for us: our
+history merges upstream, and replaying it commit by commit conflicts on the very first commit.
+
+- Files we deleted stay deleted, also when upstream changed them (reported as such).
+- Generated files (`app.pot`, `uv.lock`) take upstream's copy and are regenerated, never merged.
+  Regeneration needs the openpilot dependencies; without them the script stops with exit 3.
+- Exit **2** lists the conflicts per file; resolve in the worktree and run again with `--keep`.
+- Only when the europilot tests and this touchpoint meter are green does `UPSTREAM_BASE` move,
+  and the script makes `land/<tag>`: a merge whose tree is the sync result, with master and
+  `sync/<tag>` as parents. Open the PR from `land/<tag>`, not from `sync/<tag>` (that one
+  would re-conflict on every hunk resolved here).
+
+Rehearsal against upstream master (`4f3eb3f8f`, 2026-12-12, 304 commits past v0.11.2):
+2 deleted workflows kept deleted, **8 conflicting files** (one to three blocks each: README.md,
+params_keys.h, longitudinal_planner.py, plannerd.py, mici device_layout.py, model_renderer.py,
+button.py, ui.py), 183 files applied cleanly.
