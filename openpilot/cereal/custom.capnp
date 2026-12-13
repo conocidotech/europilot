@@ -99,6 +99,11 @@ struct MapAdvisory @0xaedffd8f31e7b55d {
   bumpDistance @19 :Float32;       # along-road meters to it; -1 none ahead
   bumpKind @20 :Text;              # "hump" | "bump" | "table" | "cushion" | "other" | "" none
 
+  # Trajectcontrole we are currently INSIDE (EUROPILOT-64). Enforced on the average
+  # over the whole section, so the device holds this cap continuously, not just at
+  # the start point.
+  sectionLimit @21 :Int16;         # km/h; -1 when not in a section
+
   # Three-valued on purpose: unknown is NOT absent (no tag and no parallel path
   # seen), carried through from the tile so the device never reads silence as
   # "no bike path here".

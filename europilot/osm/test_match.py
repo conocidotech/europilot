@@ -86,3 +86,34 @@ class TestCameraAhead:
                        cameras=(Camera(52.015, 5.010, 100, "fixed"),))
         adv = match((52.010, 5.005), heading=90.0, roads=[EW, ns_cam])
         assert adv.road_id == 1 and adv.camera_distance_m is None
+
+
+class TestSectionLimit:
+    """EUROPILOT-64: inside a trajectcontrole the matched road carries its section camera."""
+
+    def _sec(self, maxspeed):
+        return Camera(lat=52.010, lon=5.000, maxspeed=maxspeed, kind="section")
+
+    def test_in_section_anywhere_on_the_road_not_only_at_the_start(self):
+        road = _road(1, [(52.010, 5.000), (52.010, 5.020)], maxspeed=100, cameras=(self._sec(80),))
+        # well past the section start (the camera point) -- still in the section
+        adv = match((52.010, 5.015), heading=90.0, roads=[road])
+        assert adv.section_limit == 80
+        assert adv.camera_distance_m is None          # the start point is behind us
+
+    def test_tightest_overlapping_section_wins(self):
+        road = _road(1, [(52.010, 5.000), (52.010, 5.020)], maxspeed=100,
+                     cameras=(self._sec(100), self._sec(80)))
+        assert match((52.010, 5.010), heading=90.0, roads=[road]).section_limit == 80
+
+    def test_section_without_maxspeed_falls_back_to_road_limit(self):
+        road = _road(1, [(52.010, 5.000), (52.010, 5.020)], maxspeed=100, cameras=(self._sec(None),))
+        assert match((52.010, 5.010), heading=90.0, roads=[road]).section_limit == 100
+
+    def test_fixed_camera_is_not_a_section(self):
+        fixed = Camera(lat=52.010, lon=5.015, maxspeed=80, kind="fixed")
+        road = _road(1, [(52.010, 5.000), (52.010, 5.020)], maxspeed=100, cameras=(fixed,))
+        assert match((52.010, 5.010), heading=90.0, roads=[road]).section_limit is None
+
+    def test_no_section_on_a_plain_road(self):
+        assert match((52.010, 5.010), heading=90.0, roads=[EW]).section_limit is None

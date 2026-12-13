@@ -119,3 +119,26 @@ def test_bump_target_eases_in_time_and_only_when_faster():
 
 def test_bump_target_never_above_the_limit():
     assert bump_target_kph(bump_distance_m=40.0, v_ego_kph=40.0, kind="table", limit_kph=15) == 15
+
+
+from europilot.cruise import combined_camera_target, section_hold_kph
+
+
+class TestSectionHold:
+    """EUROPILOT-64: the cap holds through the whole trajectcontrole."""
+
+    def test_holds_regardless_of_distance_or_speed(self):
+        assert section_hold_kph(80) == 80
+        # unlike the point camera: no trigger distance, no "already slow enough" release
+        assert cruise_target_kph(camera_distance_m=None, camera_limit=80,
+                                 fused_limit_kph=100, v_ego_kph=120) is None
+
+    def test_outside_a_section_no_hold(self):
+        assert section_hold_kph(None) is None
+        assert section_hold_kph(0) is None
+
+    def test_lowest_camera_cap_wins(self):
+        assert combined_camera_target(100, 80) == 80
+        assert combined_camera_target(None, 80) == 80
+        assert combined_camera_target(70, None) == 70
+        assert combined_camera_target(None, None) is None
