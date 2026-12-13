@@ -553,6 +553,25 @@ def exit_side(road: Road, blinker: str | None, edge: frozenset) -> str | None:
     return None
 
 
+def section_limit(road: Road) -> int | None:
+    """km/h enforced over the trajectcontrole this road is part of, or None.
+
+    The gateway attaches a section's camera to EVERY way the enforcement relation
+    names, so a section camera on the matched road means we are inside the
+    section -- not just approaching its start. Average-speed enforcement measures
+    the whole section, so the cap must hold all the way through. Overlapping
+    sections: the tightest wins. A section without its own maxspeed falls back to
+    the posted road limit.
+    """
+    sections = [c for c in road.cameras if c.kind == "section"]
+    if not sections:
+        return None
+    limits = [c.maxspeed for c in sections if c.maxspeed and c.maxspeed > 0]
+    if limits:
+        return min(limits)
+    return road.maxspeed if road.maxspeed and road.maxspeed > 0 else None
+
+
 def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
               heading: float | None, roads: list[Road] | None = None,
               side: str | None = None, edge: frozenset = frozenset()) -> Advisory:
@@ -576,6 +595,7 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
         camera_distance_m=cam[0] if cam else None,
         camera_limit=cam[1] if cam else None,
         camera_kind=cam[2] if cam else "",
+        section_limit=section_limit(road),
         roundabout_distance_m=rb[0] if rb else None,
         roundabout_kind=rb[1] if rb else "",
         roundabout_radius_m=rb[2] if rb else 0,

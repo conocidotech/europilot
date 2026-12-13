@@ -85,6 +85,24 @@ def cruise_target_kph(*, camera_distance_m: float | None, camera_limit: int | No
     return None
 
 
+def section_hold_kph(section_limit_kph: int | None) -> int | None:
+    """Cap to hold while inside a trajectcontrole, or None outside one.
+
+    Not distance-gated: average-speed enforcement covers the whole section, so the
+    cap stays for as long as the matched road belongs to it (EUROPILOT-64). A cap,
+    never a floor -- the planner only ever takes it if it is below what it wanted.
+    """
+    if section_limit_kph and section_limit_kph > 0:
+        return section_limit_kph
+    return None
+
+
+def combined_camera_target(*targets: int | None) -> int | None:
+    """Lowest of the camera-type caps (approach + section hold), or None."""
+    live = [t for t in targets if t is not None and t > 0]
+    return min(live) if live else None
+
+
 # Through the roundabout: the approach target only covers the way IN. Released
 # at the entry, the car accelerated through the ring and the exit bend (route
 # 0000037c, "veel te hard de bocht door"). Once we're this close to the entry we

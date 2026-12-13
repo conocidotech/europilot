@@ -20,6 +20,7 @@ Merge-safe: this file is new and does not modify upstream openpilot logic.
 from europilot.rsa import speed_limit_from_can, RSA1_ADDR
 from europilot.advisories import mandatory_speed, advisory_speed
 from europilot.cruise import (
+    section_hold_kph, combined_camera_target,
     cruise_target_kph,
     curve_target_kph,
     BUMP_ARM_M,
@@ -170,6 +171,7 @@ def main():
             road_class = ""
             cam_distance = None
             cam_limit = None
+            sec_limit = None
             rb_distance = None
             rb_kind = ""
             rb_radius = 0
@@ -186,6 +188,8 @@ def main():
                     if adv.cameraDistance >= 0:
                         cam_distance = adv.cameraDistance
                         cam_limit = adv.cameraLimit if adv.cameraLimit > 0 else None
+                    if adv.sectionLimit > 0:
+                        sec_limit = adv.sectionLimit
                     if adv.roundaboutDistance >= 0:
                         rb_distance = adv.roundaboutDistance
                         rb_kind = adv.roundaboutKind
@@ -216,6 +220,11 @@ def main():
                 camera_distance_m=cam_distance, camera_limit=cam_limit,
                 fused_limit_kph=limit, v_ego_kph=v_ego_kph,
             )
+            # Inside a trajectcontrole: hold the section limit all the way through
+            # (average speed is enforced, not a point). Same toggle as the camera
+            # approach; the lowest of the two wins.
+            cam_target = combined_camera_target(
+                cam_target, section_hold_kph(sec_limit))
             # Size the arrival speed to the roundabout, but never above the road
             # limit (if we know one) -- you don't approach a 30-zone roundabout at 48.
             rb_comfort = roundabout_approach_kph(rb_kind, rb_radius)
