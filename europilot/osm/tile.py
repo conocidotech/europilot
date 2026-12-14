@@ -9,7 +9,7 @@ ordinary units.
 
 from pathlib import Path
 
-from europilot.osm.types import Bump, Camera, Road, Roundabout
+from europilot.osm.types import Bump, Camera, Road, Roundabout, Sign
 
 COORD_SCALE = 10_000_000.0
 _SCHEMA_PATH = Path(__file__).resolve().parents[2] / "gateway" / "osm" / "maptile.capnp"
@@ -36,6 +36,11 @@ def _camera(c) -> Camera:
         maxspeed=_none_if_zero(c.maxspeed),
         kind=str(c.kind),
     )
+
+
+def _sign(sg) -> Sign:
+    return Sign(lat=sg.point.lat / COORD_SCALE, lon=sg.point.lon / COORD_SCALE,
+                kind=str(sg.kind), direction=str(sg.direction))
 
 
 def _bump(b) -> Bump:
@@ -71,6 +76,7 @@ def _road(r) -> Road:
         cameras=tuple(_camera(c) for c in r.cameras),
         roundabouts=tuple(_roundabout(rb) for rb in r.roundabouts),
         bumps=tuple(_bump(b) for b in r.bumps),
+        signs=tuple(_sign(sg) for sg in r.signs),
         exit_lanes_right=r.exitLanesRight,
         exit_lanes_left=r.exitLanesLeft,
     )

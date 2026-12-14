@@ -104,6 +104,11 @@ struct MapAdvisory @0xaedffd8f31e7b55d {
   # the start point.
   sectionLimit @21 :Int16;         # km/h; -1 when not in a section
 
+  # Next stop / give-way sign ahead on the matched road (EUROPILOT-70). HEADS-UP
+  # only, never an ease. signKind is "stop" | "giveWay" | "" (none).
+  signDistance @22 :Float32;       # along-road meters to it; -1 none ahead
+  signKind @23 :Text;
+
   # Three-valued on purpose: unknown is NOT absent (no tag and no parallel path
   # seen), carried through from the tile so the device never reads silence as
   # "no bike path here".

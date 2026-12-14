@@ -23,6 +23,8 @@ CAMERA_MAX_OFFSET_M = 30.0    # a camera must project this close to the road to 
 ROUNDABOUT_MAX_OFFSET_M = 20.0  # an entry node sits on the road, so keep this tight
 BUMP_MAX_OFFSET_M = 8.0         # a bump node is ON the carriageway: a parallel street's is not ours
 BUMP_LOOKAHEAD_M = 200.0        # enough to shed 50 -> 15 km/h comfortably, not a whole street
+SIGN_MAX_OFFSET_M = 8.0         # a sign node is ON the road, like a bump
+SIGN_LOOKAHEAD_M = 200.0        # a heads-up further away than this is noise
 # Roundabout look-ahead across connected ways. A city way usually ends at the next
 # junction, and the roundabout hangs off the NEXT way -- looking only along the
 # current way found it at 13-31 m on the road (too late to ease). Follow the way
@@ -288,12 +290,15 @@ def roundabout_ahead(pose: tuple[float, float], heading: float | None, road: Roa
     return None
 
 
-def bump_ahead(pose: tuple[float, float], heading: float | None, road: Road,
-               roads: list[Road] | None) -> tuple[float, str] | None:
-    """(distance_m, kind) of the nearest speed bump ahead: this way, then straight on.
+def _node_ahead(pose: tuple[float, float], heading: float | None, road: Road,
+                roads: list[Road] | None, nodes, max_offset_m: float,
+                lookahead_m: float) -> tuple[float, str] | None:
+    """(distance_m, kind) of the nearest road-attached node ahead: this way, then straight on.
 
-    Same walk and fail-safes as roundabout_ahead -- no heading, no direction, a
-    dead end, only sharp turns or nothing within BUMP_LOOKAHEAD_M -> None.
+    nodes(road, travelling_forward) yields (lat, lon, kind) for the nodes that
+    count in that travel direction. Same walk and fail-safes as roundabout_ahead
+    -- no heading, no direction, a dead end, only sharp turns or nothing within
+    lookahead_m -> None.
     """
     if heading is None or len(road.points) < 2:
         return None
@@ -305,20 +310,20 @@ def bump_ahead(pose: tuple[float, float], heading: float | None, road: Road,
 
     def on_way(r, rref, rpts, rcum, origin, fwd):
         best = None
-        for b in r.bumps:
-            s_b, off = _project(rpts, rcum, _to_xy(rref, (b.lat, b.lon)))
-            if off > BUMP_MAX_OFFSET_M:
+        for lat, lon, kind in nodes(r, fwd):
+            s_b, off = _project(rpts, rcum, _to_xy(rref, (lat, lon)))
+            if off > max_offset_m:
                 continue
             along = (s_b - origin) if fwd else (origin - s_b)
             if along <= 0:
                 continue
             if best is None or along < best[0]:
-                best = (along, b.kind)
+                best = (along, kind)
         return best
 
     here = on_way(road, ref, pts, cum, s_pose, forward)
     if here is not None:
-        return (round(here[0], 1), here[1]) if here[0] <= BUMP_LOOKAHEAD_M else None
+        return (round(here[0], 1), here[1]) if here[0] <= lookahead_m else None
     if not roads:
         return None
     dist = (cum[-1] - s_pose) if forward else s_pose
@@ -327,7 +332,7 @@ def bump_ahead(pose: tuple[float, float], heading: float | None, road: Road,
     idx = _endpoint_index(roads)
     seen = {road.id}
     for _ in range(LOOKAHEAD_MAX_HOPS):
-        if dist > BUMP_LOOKAHEAD_M:
+        if dist > lookahead_m:
             return None
         best = None
         for r, at_start in idx.get(_node_key(end), ()):
@@ -342,14 +347,40 @@ def bump_ahead(pose: tuple[float, float], heading: float | None, road: Road,
         _, r, at_start, seq = best
         seen.add(r.id)
         rref, rpts, rcum = _polyline(r)
-        # A bump exactly on the junction node counts (along >= 0 from the way start).
+        # A node exactly on the junction counts (along >= 0 from the way start).
         found = on_way(r, rref, rpts, rcum, -1e-6 if at_start else rcum[-1] + 1e-6, at_start)
         if found is not None:
             total = dist + found[0]
-            return (round(total, 1), found[1]) if total <= BUMP_LOOKAHEAD_M else None
+            return (round(total, 1), found[1]) if total <= lookahead_m else None
         dist += rcum[-1]
         end, exit_bearing = seq[-1], bearing(seq[-2], seq[-1])
     return None
+
+
+def bump_ahead(pose: tuple[float, float], heading: float | None, road: Road,
+               roads: list[Road] | None) -> tuple[float, str] | None:
+    """(distance_m, kind) of the nearest speed bump ahead: this way, then straight on."""
+    return _node_ahead(pose, heading, road, roads,
+                       lambda r, fwd: ((b.lat, b.lon, b.kind) for b in r.bumps),
+                       BUMP_MAX_OFFSET_M, BUMP_LOOKAHEAD_M)
+
+
+def _sign_applies(direction: str, travelling_forward: bool) -> bool:
+    return direction == "both" or (direction == "forward") == travelling_forward
+
+
+def sign_ahead(pose: tuple[float, float], heading: float | None, road: Road,
+               roads: list[Road] | None) -> tuple[float, str] | None:
+    """(distance_m, kind) of the next stop / give-way sign that faces us (EUROPILOT-70).
+
+    Heads-up only. A sign tagged direction=forward/backward is skipped when we
+    travel the other way along its road, so the opposite carriageway's sign
+    never shows.
+    """
+    return _node_ahead(pose, heading, road, roads,
+                       lambda r, fwd: ((sg.lat, sg.lon, sg.kind) for sg in r.signs
+                                       if _sign_applies(sg.direction, fwd)),
+                       SIGN_MAX_OFFSET_M, SIGN_LOOKAHEAD_M)
 
 
 def _along(seq, scum, s):
@@ -580,6 +611,7 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
     rb = roundabout_ahead(pose, heading, road, roads)
     cv = curve_ahead(pose, heading, road, roads, side)
     bp = bump_ahead(pose, heading, road, roads)
+    sg = sign_ahead(pose, heading, road, roads)
     return Advisory(
         valid=True,
         road_id=road.id,
@@ -603,6 +635,8 @@ def _advisory(road: Road, distance_m: float, pose: tuple[float, float],
         curve_radius_m=cv[1] if cv else 0,
         bump_distance_m=bp[0] if bp else None,
         bump_kind=bp[1] if bp else "",
+        sign_distance_m=sg[0] if sg else None,
+        sign_kind=sg[1] if sg else "",
     )
 
 

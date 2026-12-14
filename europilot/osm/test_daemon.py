@@ -65,7 +65,7 @@ class TestSchemaMapping:
                        comfort_speed=40, in_residential=True, cycleway_left="present",
                        cycleway_right="absent", cyclestreet=True, distance_m=2.0,
                        camera_distance_m=685.0, camera_limit=100, camera_kind="section",
-                       section_limit=80)
+                       section_limit=80, sign_distance_m=42.5, sign_kind="giveWay")
         msg = schema.MapAdvisory.new_message()
         for field, value in advisory_to_fields(adv).items():
             setattr(msg, field, value)   # raises if any field/enum name is wrong
@@ -77,3 +77,4 @@ class TestSchemaMapping:
             assert r.cameraLimit == 100 and str(r.cameraKind) == "section"
             assert r.cameraDistance == pytest.approx(685.0)
             assert r.sectionLimit == 80
+            assert r.signDistance == pytest.approx(42.5) and r.signKind == "giveWay"

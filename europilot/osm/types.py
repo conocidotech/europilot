@@ -35,6 +35,15 @@ class Bump:
 
 
 @dataclass(frozen=True)
+class Sign:
+    """A stop / give-way sign on a road, at its node (EUROPILOT-70)."""
+    lat: float
+    lon: float
+    kind: str                   # "stop" | "giveWay"
+    direction: str = "both"     # "both" | "forward" | "backward" (vs the way's node order)
+
+
+@dataclass(frozen=True)
 class Road:
     id: int
     road_class: str
@@ -54,6 +63,7 @@ class Road:
     cameras: tuple[Camera, ...] = field(default_factory=tuple)
     roundabouts: tuple[Roundabout, ...] = field(default_factory=tuple)
     bumps: tuple[Bump, ...] = field(default_factory=tuple)
+    signs: tuple[Sign, ...] = field(default_factory=tuple)
     exit_lanes_right: int = 0   # edge lanes that only lead off (turn:lanes); 0 = none/unknown
     exit_lanes_left: int = 0
 
@@ -81,6 +91,8 @@ class Advisory:
     roundabout_radius_m: int = 0                 # ring radius (0 = mini/unknown) -> approach speed
     bump_distance_m: float | None = None         # along-road meters to the next speed bump ahead
     bump_kind: str = ""                          # "hump" | "bump" | ... | "" (none)
+    sign_distance_m: float | None = None         # along-road meters to the next stop/give-way sign
+    sign_kind: str = ""                          # "stop" | "giveWay" | "" (none)
     curve_distance_m: float | None = None        # along-road meters to the next sharp bend ahead
     curve_radius_m: int = 0                       # tightest turn radius there (0 = none)
 
