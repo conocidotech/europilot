@@ -73,6 +73,34 @@ def rejected_paths(stderr: str) -> list[str]:
   return sorted(set(out))
 
 
+def upstream_renames(base: str, target: str) -> dict[str, str]:
+  """old path -> new path for files upstream renamed between base and target."""
+  out = git("diff", "-M", "--name-status", "--diff-filter=R", base, target).stdout
+  ren = {}
+  for line in out.splitlines():
+    parts = line.split("\t")
+    if len(parts) == 3:
+      ren[parts[1]] = parts[2]
+  return ren
+
+
+def retarget(patch: str, renames: dict[str, str]) -> tuple[str, list[str]]:
+  """Point our hunks for an upstream-renamed file at its new path.
+
+  `git apply -3` merges on blob ids (--full-index), not on paths, so moving the
+  a/ and b/ headers is all it takes for the 3-way merge to land in the new file.
+  """
+  moved = []
+  for old, new in renames.items():
+    hdr = f"diff --git a/{old} b/{old}\n"
+    if hdr not in patch:
+      continue
+    patch = patch.replace(hdr, f"diff --git a/{new} b/{new}\n")
+    patch = patch.replace(f"\n--- a/{old}\n", f"\n--- a/{new}\n").replace(f"\n+++ b/{old}\n", f"\n+++ b/{new}\n")
+    moved.append(f"{old} -> {new}")
+  return patch, moved
+
+
 def main(argv: list[str] | None = None) -> int:
   ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
   ap.add_argument("ref", help="upstream release tag or commit, e.g. v0.11.3")
@@ -114,12 +142,22 @@ def main(argv: list[str] | None = None) -> int:
     if p in upstream_touched:
       print(f"  verwijderd ondanks upstream-wijziging: {p}")
   patch = git("diff", "--binary", "--full-index", "--diff-filter=d", base, ours, "--", ".", *excludes).stdout
+  patch, moved = retarget(patch, upstream_renames(base, target))
+  for m in moved:
+    print(f"  hernoemd door upstream, gevolgd: {m}")
   applied = git("apply", "-3", "--index", "--whitespace=nowarn", cwd=wt, check=False, stdin=patch)
   conf = conflicted(wt)
   rej = rejected_paths(applied.stderr)
+  if rej:
+    # git apply is all-or-nothing: one refusal hides every other conflict. Apply the
+    # rest once more so the report counts them too (still nothing is committed).
+    rest = git("apply", "-3", "--index", "--whitespace=nowarn", *(f"--exclude={p}" for p in rej),
+               cwd=wt, check=False, stdin=patch)
+    conf = conflicted(wt)
+    rej = sorted(set(rej) | set(rejected_paths(rest.stderr)))
   if conf or rej or applied.returncode != 0:
     # git apply is all-or-nothing: with a refusal NOTHING was applied, so "0 conflicts" would not be a count
-    note = "" if not rej else " (en omdat git apply alles-of-niets is, is er dan NIETS toegepast)"
+    note = "" if not rej else " (de geweigerde bestanden apart; de rest is wel geprobeerd)"
     print(f"CONFLICTEN: {len(conf)} bestand(en) met 3-way-conflict, {len(rej)} niet toe te passen{note}")
     for p in conf:
       print(f"  conflict   {p}")

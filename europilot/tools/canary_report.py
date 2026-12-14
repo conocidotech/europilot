@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LIST_FILE = ROOT / "europilot/UPSTREAM_TOUCHPOINTS.md"
 ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|")
+RENAMED = re.compile(r"gevolgd:\s+(\S+)\s+->\s+(\S+)")
 LINE = re.compile(r"^\s+(conflict|geweigerd)\s+(\S+)\s*$")
 CLEAN_EXITS = (3, 4)   # --skip-tests: applied (3 = regeneration needs the comma, 4 = stopped before tests)
 
@@ -37,10 +38,17 @@ def report(log: str, sync_exit: int, upstream: str, touchpoints: set[str]) -> tu
     files = parse(log)
     if sync_exit != 2 or not files:
         return 1, head + f"⚠️ NOT MEASURED (sync exit {sync_exit}). Output:\n\n```\n{log[-3000:]}\n```\n"
+    renamed = {m.group(2): m.group(1) for m in RENAMED.finditer(log)}   # new -> old (our listed path)
     rows = []
     for kind, p in files:
         what = "3-way conflict" if kind == "conflict" else "patch rejected"
-        tp = "yes" if p in touchpoints else "**NO — not in UPSTREAM_TOUCHPOINTS.md**"
+        old = renamed.get(p)
+        if p in touchpoints:
+            tp = "yes"
+        elif old in touchpoints:
+            tp = f"yes, as `{old}` (renamed upstream)"
+        else:
+            tp = "**NO — not in UPSTREAM_TOUCHPOINTS.md**"
         rows.append(f"| `{p}` | {what} | {tp} |")
     note = ""
     if any(k == "geweigerd" for k, _ in files):

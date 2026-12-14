@@ -35,3 +35,10 @@ def test_not_measured_is_never_clean():
     assert report("fatal: bad ref", 1, "abc", TP)[0] == 1
     assert report("garbage", 2, "abc", TP)[0] == 1   # exit 2 but no parsable file list
     assert report("", 0, "abc", TP)[0] == 1          # exit 0 means the base moved: not a canary run
+
+
+def test_renamed_touchpoint_is_recognised():
+    d = "openpilot/selfdrive/ui/mici/layouts/settings/"
+    log = f"  hernoemd door upstream, gevolgd: {d}toggles.py -> {d}driving.py\n" + f"  conflict   {d}driving.py\n"
+    code, md = report(log, 2, "abc", TP)
+    assert code == 2 and "yes, as `openpilot/selfdrive/ui/mici/layouts/settings/toggles.py` (renamed upstream)" in md

@@ -116,3 +116,45 @@ def test_red_tests_keep_the_base(repo, tmp_path):
 def test_unknown_ref_is_not_measured(repo, tmp_path):
   code, _ = run_sync(repo, "v-does-not-exist", tmp_path)
   assert code == 1
+
+
+
+def upstream_change(repo, fn):
+  """One upstream release commit built by fn(repo) on the `up` branch, tagged v9."""
+  sh(repo, "git", "checkout", "-q", "up")
+  fn(repo)
+  sha = commit(repo, "upstream release")
+  sh(repo, "git", "tag", "v9")
+  sh(repo, "git", "checkout", "-q", "master")
+  return sha
+
+
+def test_follows_an_upstream_rename(repo, tmp_path, capsys):
+  # upstream renamed toggles.py -> driving.py on master (#39338); our hunk must follow
+  def rename(r):
+    sh(r, "git", "mv", "openpilot/planner.py", "openpilot/planning.py")
+    write(r, "openpilot/planning.py", "a = 1\nb = 2\nc = 3\nd = 4\n")
+  upstream_change(repo, rename)
+  write(repo, "europilot/UPSTREAM_TOUCHPOINTS.md",
+        "| `openpilot/planning.py` | hook | — | keep |\n| `uv.lock` | generated | — | regenerate |\n")
+  commit(repo, "touchpoint follows the rename")
+  code, wt = run_sync(repo, "v9", tmp_path)
+  out = capsys.readouterr().out
+  assert "gevolgd: openpilot/planner.py -> openpilot/planning.py" in out
+  assert (wt / "openpilot/planning.py").read_text() == "a = 1\nb = 2  # europilot hook\nc = 3\nd = 4\n"
+  assert not (wt / "openpilot/planner.py").exists()
+  assert code == 0, out
+
+
+def test_a_refused_file_does_not_hide_the_other_conflicts(repo, tmp_path, capsys):
+  write(repo, "openpilot/other.py", "x = 1  # europilot\n")
+  commit(repo, "we touch other.py too")
+  def change(r):
+    sh(r, "git", "rm", "-q", "openpilot/other.py")       # our hunk there is refused
+    write(r, "openpilot/planner.py", "a = 1\nb = 20\nc = 3\n")   # and a real conflict
+  upstream_change(repo, change)
+  code, _ = run_sync(repo, "v9", tmp_path)
+  out = capsys.readouterr().out
+  assert code == 2
+  assert "geweigerd  openpilot/other.py" in out
+  assert "conflict   openpilot/planner.py" in out        # used to be hidden behind the refusal
