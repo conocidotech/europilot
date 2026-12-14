@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 import time
 import base64
@@ -391,24 +392,12 @@ def key_fingerprint(pem: str | None) -> str:
     return ":".join(h[i:i + 2] for i in range(0, 16, 2))
 
 
-def verify_device_jwt(token: str, public_pem: str, alg: str, dongle_id: str, now: float | None = None) -> None:
+def _check_signature(key, alg: str, signing_input: bytes, sig: bytes) -> None:
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
     from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
-    now = time.time() if now is None else now
-    try:
-        h64, p64, s64 = token.split(".")
-        header = json.loads(_b64url_decode(h64))
-        payload = json.loads(_b64url_decode(p64))
-        sig = _b64url_decode(s64)
-        key = _load_public_key(public_pem)
-    except Exception:
-        raise DeviceAuthError("malformed token or key")
-    if header.get("alg") != alg or alg not in ("RS256", "ES256"):
-        raise DeviceAuthError("algorithm mismatch")
-    signing_input = f"{h64}.{p64}".encode()
     try:
         if alg == "RS256":
             if not isinstance(key, rsa.RSAPublicKey):
@@ -421,6 +410,21 @@ def verify_device_jwt(token: str, public_pem: str, alg: str, dongle_id: str, now
             key.verify(der, signing_input, ec.ECDSA(hashes.SHA256()))
     except InvalidSignature:
         raise DeviceAuthError("bad signature")
+
+
+def verify_device_jwt(token: str, public_pem: str, alg: str, dongle_id: str, now: float | None = None) -> None:
+    now = time.time() if now is None else now
+    try:
+        h64, p64, s64 = token.split(".")
+        header = json.loads(_b64url_decode(h64))
+        payload = json.loads(_b64url_decode(p64))
+        sig = _b64url_decode(s64)
+        key = _load_public_key(public_pem)
+    except Exception:
+        raise DeviceAuthError("malformed token or key")
+    if header.get("alg") != alg or alg not in ("RS256", "ES256"):
+        raise DeviceAuthError("algorithm mismatch")
+    _check_signature(key, alg, f"{h64}.{p64}".encode(), sig)
     if payload.get("identity") != dongle_id:
         raise DeviceAuthError("token is for another device")
     exp, nbf, iat = payload.get("exp"), payload.get("nbf", 0), payload.get("iat", 0)
@@ -463,6 +467,90 @@ def authenticate_device(request: Request, dongle_id: str, offered_pem: str | Non
     if time.time() >= UNSIGNED_UNTIL:
         raise HTTPException(status_code=401, detail="Unsigned device posts are no longer accepted")
     return None
+
+
+# --- Registration (EUROPILOT-42): the endpoint openpilot's registration.py calls ---
+#
+# With API_HOST pointing here, a comma without a DongleId POSTs /v2/pilotauth/ with
+# imei, serial, its public key and a register_token: a JWT {"register": true, exp}
+# signed by the private key in /persist/comma. A device whose key we already know gets
+# its own dongle ID back (re-registration after a reset). A new key gets a new ID only
+# while PILOTAUTH_NEW_DEVICES is on: issuing identities is a decision, not a default.
+# 403 makes the device "UnregisteredDevice", and an unregistered comma cannot engage.
+
+PILOTAUTH_NEW_DEVICES = os.environ.get("PILOTAUTH_NEW_DEVICES", "") == "1"
+_REGISTER_MAX_TTL_S = 3600 + _JWT_LEEWAY_S   # registration.py signs exp = now + 1h
+
+
+def key_alg_of(public_pem: str) -> str:
+    from cryptography.hazmat.primitives.asymmetric import ec, rsa
+    key = _load_public_key(public_pem)
+    if isinstance(key, rsa.RSAPublicKey):
+        return "RS256"
+    if isinstance(key, ec.EllipticCurvePublicKey):
+        return "ES256"
+    raise DeviceAuthError("unsupported key type")
+
+
+def verify_register_token(token: str, public_pem: str, now: float | None = None) -> str:
+    """Check a registration JWT; returns the key's algorithm. Raises DeviceAuthError."""
+    now = time.time() if now is None else now
+    try:
+        h64, p64, s64 = token.split(".")
+        header = json.loads(_b64url_decode(h64))
+        payload = json.loads(_b64url_decode(p64))
+        sig = _b64url_decode(s64)
+        key = _load_public_key(public_pem)
+        alg = key_alg_of(public_pem)
+    except DeviceAuthError:
+        raise
+    except Exception:
+        raise DeviceAuthError("malformed token or key")
+    if header.get("alg") != alg:
+        raise DeviceAuthError("algorithm mismatch")
+    _check_signature(key, alg, f"{h64}.{p64}".encode(), sig)
+    if payload.get("register") is not True:
+        raise DeviceAuthError("not a registration token")
+    exp = payload.get("exp")
+    if not isinstance(exp, (int, float)) or exp < now - _JWT_LEEWAY_S:
+        raise DeviceAuthError("token expired")
+    if exp > now + _REGISTER_MAX_TTL_S:
+        raise DeviceAuthError("token lives too long")
+    return alg
+
+
+def _new_dongle_id(conn) -> str:
+    while True:
+        cand = secrets.token_hex(8)   # 16 hex chars, the shape comma's dongle IDs have
+        if not conn.execute("SELECT 1 FROM devices WHERE dongle_id=?", (cand,)).fetchone():
+            return cand
+
+
+@app.post("/v2/pilotauth/")
+def pilotauth(public_key: str = "", register_token: str = "", serial: str = "", imei: str = "", imei2: str = ""):
+    if not public_key or not register_token:
+        raise HTTPException(status_code=400, detail="public_key and register_token are required")
+    try:
+        alg = verify_register_token(register_token, public_key)
+    except DeviceAuthError as e:
+        raise HTTPException(status_code=403, detail=f"Registration refused: {e}")
+    pem = public_key.strip()
+    with get_db() as conn:
+        rows = conn.execute("SELECT dongle_id, device_pubkey FROM devices WHERE device_pubkey IS NOT NULL").fetchall()
+        known = [r["dongle_id"] for r in rows if r["device_pubkey"].strip() == pem]
+        if known:
+            return {"dongle_id": known[0], "access_token": ""}
+        if not PILOTAUTH_NEW_DEVICES:
+            raise HTTPException(status_code=403, detail="Unknown device; new registrations are closed")
+        dongle_id = _new_dongle_id(conn)
+        now = time.time()
+        conn.execute(
+            """INSERT INTO devices (dongle_id, device_name, registered_at, device_pubkey, key_alg, key_pinned_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (dongle_id, f"comma {serial}".strip(), now, pem, alg, now),
+        )
+        conn.commit()
+    return {"dongle_id": dongle_id, "access_token": ""}
 
 
 # --- Device API endpoints ---
