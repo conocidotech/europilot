@@ -27,3 +27,30 @@ def test_planner_easing_follows_reset_state():
     nxt = _next_line(OP / "selfdrive/controls/lib/longitudinal_planner.py",
                      "reset_state = reset_state or not v_cruise_initialized")
     assert nxt == "v_cruise = self._eu_easing.apply(v_cruise, sm, reset_state)  # europilot"
+
+
+MICI_ONROAD = OP / "selfdrive/ui/mici/onroad"
+
+
+def test_road_view_draws_europilot_overlays_through_one_hook():
+    # EUROPILOT-78: one call after the HUD, no widget imports in upstream code
+    src = (MICI_ONROAD / "augmented_road_view.py").read_text()
+    nxt = _next_line(MICI_ONROAD / "augmented_road_view.py", "self._hud_renderer.render(self._content_rect)")
+    assert nxt.startswith("eu_overlays(self).render(self._content_rect)")
+    for widget in ("EasingPill", "SignHeadsUp", "LaneClosureHeadsUp"):
+        assert widget not in src, widget
+    assert src.rstrip().splitlines()[-1].startswith("from openpilot.selfdrive.ui.mici.onroad.europilot_overlays import eu_overlays")
+
+
+def test_every_overlay_is_registered():
+    src = (MICI_ONROAD / "europilot_overlays.py").read_text()
+    reg = src.split("[EasingPill(), ")[1].split("]")[0]
+    assert "SignHeadsUp()" in reg and "LaneClosureHeadsUp()" in reg
+    assert "EasingPill()" in src
+
+
+def test_engaged_path_colour_is_the_accent():
+    theme = (OP / "selfdrive/ui/mici/theme.py").read_text()
+    renderer = (MICI_ONROAD / "model_renderer.py").read_text()
+    assert "ACCENT = rl.Color(31, 199, 125, 255)" in theme
+    assert "UIStatus.ENGAGED: rl.Color(31, 199, 125, 255)," in renderer   # keep both in step
