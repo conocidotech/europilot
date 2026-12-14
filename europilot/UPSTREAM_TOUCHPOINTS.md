@@ -33,8 +33,8 @@ without a story code.
 | `openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py` | language choice on the comma four | EUROPILOT-74 | review |
 | `openpilot/selfdrive/ui/mici/layouts/settings/toggles.py` | on-device toggles for the four easing features | EUROPILOT-67 | review |
 | `openpilot/selfdrive/ui/mici/onroad/alert_renderer.py` | translate alerts when drawn | EUROPILOT-74 | review |
-| `openpilot/selfdrive/ui/mici/onroad/augmented_road_view.py` | draws the easing pill (why the car eases) on the comma four | EUROPILOT-66 | UI entrypoint candidate |
-| `openpilot/selfdrive/ui/mici/onroad/model_renderer.py` | europilot colours on the path | — | UI entrypoint candidate |
+| `openpilot/selfdrive/ui/mici/onroad/augmented_road_view.py` | europilot onroad overlays (easing pill, sign and lane-closure heads-ups) | EUROPILOT-66/70/71 | done (EUROPILOT-78): one call `eu_overlays(self).render(...)` after the HUD + one import at the end of the file; widgets live in `mici/onroad/europilot_overlays.py` |
+| `openpilot/selfdrive/ui/mici/onroad/model_renderer.py` | europilot accent green on the engaged path | — | done (EUROPILOT-78): one changed line, colour inline (no import) |
 | `openpilot/selfdrive/ui/mici/widgets/button.py` | translate widget text when drawn | EUROPILOT-74 | upstream PR candidate |
 | `openpilot/selfdrive/ui/mici/widgets/dialog.py` | translate dialog text when drawn | EUROPILOT-74 | upstream PR candidate |
 | `openpilot/selfdrive/ui/onroad/augmented_road_view.py` | draws the europilot HUD | — | UI entrypoint candidate |
