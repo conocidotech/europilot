@@ -243,9 +243,52 @@ def _read_hud(sm) -> dict | None:
     without telemetry."""
     try:
         from europilot.hud_stream import snapshot
-        return snapshot(sm, time.monotonic())
+        hud = snapshot(sm, time.monotonic())
     except Exception:
         return None
+    lan = lan_addresses()
+    if lan:
+        hud["lan"] = lan   # lets the app find the local stream without an IP setting
+    return hud
+
+
+def parse_lan(ip_output: str, limit: int = 4) -> list[str]:
+    """Private IPv4 addresses from `ip -4 -o addr show scope global`. Pure, for the test."""
+    import ipaddress
+    out: list[str] = []
+    for line in ip_output.splitlines():
+        parts = line.split()
+        if "inet" not in parts:
+            continue
+        try:
+            ip = ipaddress.IPv4Address(parts[parts.index("inet") + 1].split("/")[0])
+        except (ValueError, IndexError):
+            continue
+        if ip.is_private and not ip.is_loopback and not ip.is_link_local and str(ip) not in out:
+            out.append(str(ip))
+        if len(out) >= limit:
+            break
+    return out
+
+
+_LAN_CACHE: tuple[float, list[str]] = (0.0, [])
+
+
+def lan_addresses(ttl_s: float = 30.0) -> list[str]:
+    """This comma's LAN addresses, re-read at most every ttl_s (the telemetry runs at 1 Hz)."""
+    global _LAN_CACHE
+    now = time.monotonic()
+    if now - _LAN_CACHE[0] < ttl_s:
+        return _LAN_CACHE[1]
+    try:
+        import subprocess
+        res = subprocess.run(["ip", "-4", "-o", "addr", "show", "scope", "global"],
+                             capture_output=True, text=True, timeout=2)
+        lan = parse_lan(res.stdout) if res.returncode == 0 else []
+    except Exception:
+        lan = []
+    _LAN_CACHE = (now, lan)
+    return lan
 
 
 def _read_easing(sm) -> dict | None:

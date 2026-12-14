@@ -1,3 +1,4 @@
+import ipaddress
 import json
 import os
 import sqlite3
@@ -712,6 +713,25 @@ def get_device_telemetry(dongle_id: str, request: Request):
 HUD_STALE_S = 3.0
 HUD_MAX_BYTES = 4096
 _HUD_KEYS = ("schema", "speed_limit", "ahead", "openpilot", "alert")
+HUD_MAX_LAN = 4
+
+
+def _clean_lan(lan) -> list[str]:
+    """The comma's own LAN addresses, so the app can find the local stream without an IP
+    setting. Only private IPv4, at most HUD_MAX_LAN; anything else is dropped."""
+    out: list[str] = []
+    if not isinstance(lan, list):
+        return out
+    for a in lan:
+        try:
+            ip = ipaddress.IPv4Address(str(a))
+        except ValueError:
+            continue
+        if ip.is_private and not ip.is_loopback and not ip.is_link_local and str(ip) not in out:
+            out.append(str(ip))
+        if len(out) >= HUD_MAX_LAN:
+            break
+    return out
 
 
 def _accept_hud(dongle_id: str, hud: dict | None) -> dict | None:
@@ -722,9 +742,28 @@ def _accept_hud(dongle_id: str, hud: dict | None) -> dict | None:
     if not row or not row["device_pubkey"]:
         return None   # authenticate_device passed, but unsigned (grace): no HUD from it
     kept = {k: hud[k] for k in _HUD_KEYS if k in hud}
+    lan = _clean_lan(hud.get("lan"))
+    if lan:
+        kept["lan"] = lan
     if not kept or len(json.dumps(kept)) > HUD_MAX_BYTES:
         return None
     return kept
+
+
+@app.get("/api/me/devices")
+def my_devices(request: Request):
+    """The logged-in user's own devices, for the car app's device choice (EUROPILOT-79)."""
+    user = get_session(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    now = time.time()
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT dongle_id, device_name, last_seen FROM devices WHERE owner_id=? ORDER BY last_seen DESC",
+            (user["user_id"],),
+        ).fetchall()
+    return {"devices": [{"dongle_id": r["dongle_id"], "name": r["device_name"] or r["dongle_id"],
+                         "online": (now - (r["last_seen"] or 0)) < 300} for r in rows]}
 
 
 @app.get("/api/devices/{dongle_id}/hud")

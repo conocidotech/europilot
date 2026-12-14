@@ -36,7 +36,7 @@ class HudScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleOb
 
   override fun onCreate(owner: LifecycleOwner) {
     carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
-    Prefs.host(carContext)?.let { StatusClient.start(it) }
+    StatusClient.start(carContext)
     StatusClient.addListener(onState)
   }
 
@@ -46,7 +46,8 @@ class HudScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleOb
 
   override fun onGetTemplate(): Template {
     val s = shown ?: StatusClient.state
-    val title = if (Prefs.host(carContext) == null) "Stel het adres van de comma in op je telefoon" else s.limitLine()
+    val setUp = Prefs.dongle(carContext) != null || Prefs.host(carContext) != null
+    val title = if (!setUp) "Log in op je telefoon om je comma te kiezen" else s.limitLine()
     val text = listOfNotNull(s.aheadLine(), s.statusLine()).joinToString("\n")
     val info = MessageInfo.Builder(title).apply { if (text.isNotEmpty()) setText(text) }.build()
     return NavigationTemplate.Builder()

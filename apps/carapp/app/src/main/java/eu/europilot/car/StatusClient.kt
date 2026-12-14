@@ -1,5 +1,6 @@
 package eu.europilot.car
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -10,79 +11,126 @@ import java.net.URL
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * Reads GET /stream (Server-Sent Events) from the comma and keeps the latest HudState.
- * Read-only: it only ever issues GET. A watchdog flips to DISCONNECTED once no event
- * arrived for HudState.STALE_MS, so a dead link never leaves an old limit on screen.
+ * Keeps the latest HudState from two routes and shows the best one (RoutePicker):
+ *  - LOCAL: GET /stream (SSE) from the comma on the same network. Its address comes from the
+ *    comma itself via the server (Prefs.lan), or from the optional manual host.
+ *  - SERVER: GET /api/devices/{id}/hud on app.europilot.eu with the account session, ~2x a second.
+ * Read-only: only GETs (plus the login in ServerApi). A watchdog shows DISCONNECTED as soon as
+ * neither route is fresh, so a dead link never leaves an old limit on screen.
  */
 object StatusClient {
   const val PORT = 8765
+  private const val SERVER_POLL_MS = 500L
 
   private val main = Handler(Looper.getMainLooper())
   private val listeners = CopyOnWriteArraySet<(HudState) -> Unit>()
-  @Volatile private var host: String? = null
-  @Volatile private var lastEventMs = 0L
-  @Volatile private var worker: Thread? = null
+  @Volatile private var app: Context? = null
+  @Volatile private var generation = 0
+  @Volatile private var localLastMs = 0L
+  @Volatile private var serverLastMs = 0L
+  @Volatile private var localState: HudState = HudState.DISCONNECTED
+  @Volatile private var serverState: HudState = HudState.DISCONNECTED
   @Volatile var state: HudState = HudState.DISCONNECTED
+    private set
+  @Volatile var route: Route = Route.NONE
     private set
 
   fun addListener(l: (HudState) -> Unit) { listeners.add(l); l(state) }
   fun removeListener(l: (HudState) -> Unit) { listeners.remove(l) }
 
-  @Synchronized fun start(newHost: String) {
-    if (newHost == host && worker?.isAlive == true) return
-    host = newHost
-    worker?.interrupt()
-    worker = Thread({ loop(newHost) }, "europilot-sse").apply { isDaemon = true; start() }
+  /** (Re)start both routes from what Prefs holds now. Safe to call repeatedly. */
+  @Synchronized fun start(ctx: Context) {
+    app = ctx.applicationContext
+    val gen = ++generation
+    Thread({ localLoop(gen) }, "europilot-local").apply { isDaemon = true; start() }
+    Thread({ serverLoop(gen) }, "europilot-server").apply { isDaemon = true; start() }
     main.removeCallbacks(watchdog)
     main.postDelayed(watchdog, 500)
   }
 
   @Synchronized fun stop() {
-    host = null
-    worker?.interrupt()
-    worker = null
+    generation++
     main.removeCallbacks(watchdog)
-    publish(HudState.DISCONNECTED)
+    localLastMs = 0; serverLastMs = 0
+    choose()
   }
 
   private val watchdog = object : Runnable {
     override fun run() {
-      if (state.connected && HudState.isStale(lastEventMs, SystemClock.elapsedRealtime())) {
-        publish(HudState.DISCONNECTED)
-      }
-      if (host != null) main.postDelayed(this, 500)
+      choose()
+      if (app != null) main.postDelayed(this, 500)
     }
   }
 
-  private fun loop(h: String) {
-    while (host == h && !Thread.currentThread().isInterrupted) {
+  private fun localCandidates(ctx: Context): List<String> =
+    (listOfNotNull(Prefs.host(ctx)) + Prefs.lan(ctx)).distinct()
+
+  private fun localLoop(gen: Int) {
+    var i = 0
+    while (gen == generation) {
+      val ctx = app ?: return
+      val hosts = localCandidates(ctx)
+      if (hosts.isEmpty()) { if (!pause(2000)) return; continue }
+      val h = hosts[i++ % hosts.size]
       var conn: HttpURLConnection? = null
       try {
         conn = (URL("http://$h:$PORT/stream").openConnection() as HttpURLConnection).apply {
           requestMethod = "GET"
-          connectTimeout = 3000
+          connectTimeout = 1500
           readTimeout = HudState.STALE_MS.toInt() * 2
         }
         BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { r ->
-          while (host == h) {
+          while (gen == generation) {
             val line = r.readLine() ?: break
             if (!line.startsWith("data: ")) continue
             val s = HudState.parse(line.substring(6))
-            if (s.connected) lastEventMs = SystemClock.elapsedRealtime()
-            if (s != state) publish(s)
+            if (s.connected) localLastMs = SystemClock.elapsedRealtime()
+            localState = s
+            choose()
           }
         }
       } catch (e: Exception) {
-        // fall through to retry; the watchdog shows "geen verbinding"
+        // next candidate; the watchdog falls back to the server route
       } finally {
         conn?.disconnect()
       }
-      try { Thread.sleep(1000) } catch (e: InterruptedException) { return }
+      if (!pause(1000)) return
     }
   }
 
-  private fun publish(s: HudState) {
-    state = s
-    main.post { listeners.forEach { it(s) } }
+  private fun serverLoop(gen: Int) {
+    while (gen == generation) {
+      val ctx = app ?: return
+      val cookie = Prefs.cookie(ctx)
+      val dongle = Prefs.dongle(ctx)
+      if (cookie != null && dongle != null) {
+        val json = ServerApi.hud(cookie, dongle)
+        if (json != null) {
+          val s = HudState.parse(json)
+          if (s.connected) serverLastMs = SystemClock.elapsedRealtime()
+          serverState = s
+          val lan = ServerApi.parseLan(json)
+          if (lan.isNotEmpty() && lan != Prefs.lan(ctx)) Prefs.setLan(ctx, lan)
+          choose()
+        }
+      }
+      if (!pause(SERVER_POLL_MS)) return
+    }
+  }
+
+  private fun pause(ms: Long): Boolean = try { Thread.sleep(ms); true } catch (e: InterruptedException) { false }
+
+  @Synchronized private fun choose() {
+    val r = RoutePicker.pick(localLastMs, serverLastMs, SystemClock.elapsedRealtime())
+    val s = when (r) {
+      Route.LOCAL -> localState
+      Route.SERVER -> serverState
+      Route.NONE -> HudState.DISCONNECTED
+    }
+    if (s != state || r != route) {
+      state = s
+      route = r
+      main.post { listeners.forEach { it(s) } }
+    }
   }
 }

@@ -47,11 +47,21 @@ the navigation map, where NF-2 explicitly allows them.
 * Refreshing the same template type counts as a refresh, not a new step, so
   updating distance/speed limit does not hit the template quota.
 
-## Data path (unchanged by the category choice)
+## Data path (decided 2026-12-12: server by default, local when possible)
 
-comma (opt-in Param, local read-only status stream) → phone over the hotspot →
-Car App Library surface. No external server in the loop. On loss of the stream
-the screen shows "geen verbinding", never a stale limit.
+Two routes, the app picks per moment (`RoutePicker`):
+
+* **Server (default).** The comma's signed telemetry (~1 Hz) carries a `hud` block;
+  app.europilot.eu stores it only from a device with a pinned key (EUROPILOT-81/42) and
+  serves it to the logged-in owner at `GET /api/devices/{id}/hud`. Older than 3 s =
+  `connected: false`. The app logs in with the account, picks the comma from
+  `GET /api/me/devices`; no IP setting.
+* **Local (automatic).** The `hud` block also carries the comma's private LAN addresses.
+  The app remembers them and tries `http://<addr>:8765/stream` (opt-in Param
+  `EuropilotHudStream`); while that stream is fresh it wins, so on the comma's hotspot the
+  screen keeps working without internet. A manual IP stays as an optional override.
+
+Neither route fresh = "geen verbinding", never a stale limit.
 
 ## Open
 
