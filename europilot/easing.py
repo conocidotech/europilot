@@ -46,9 +46,10 @@ class CruiseEasing:
     self.roundabout = p.get_bool("EuropilotRoundaboutEasing")
     self.bump = p.get_bool("EuropilotBumpEasing")
     self.curve = p.get_bool("EuropilotCurveEasing")
+    self.comfort = p.get_bool("EuropilotComfortEasing")
 
   def apply(self, v_cruise: float, sm, reset_state: bool) -> float:
-    if not (self.camera or self.roundabout or self.curve or self.bump):
+    if not (self.camera or self.roundabout or self.curve or self.bump or self.comfort):
       return v_cruise
     if (reset_state or sm['carState'].gasPressed or not sm.valid['euSpeedLimit']
         or not eu_fresh(sm.recv_time['euSpeedLimit'], time.monotonic())):
@@ -63,4 +64,8 @@ class CruiseEasing:
       v_cruise = min(v_cruise, sl.curveTarget * KPH_TO_MS)
     if self.bump and eu_target_ok(sl.bumpTarget, EU_MIN_BUMP_KPH) and not steering:
       v_cruise = min(v_cruise, sl.bumpTarget * KPH_TO_MS)
+    # Comfort (EUROPILOT-68): a road-wide cap on calm residential streets. No
+    # steering yield -- you steer normally there; the gas pedal still releases it.
+    if self.comfort and eu_target_ok(sl.comfortTarget):
+      v_cruise = min(v_cruise, sl.comfortTarget * KPH_TO_MS)
     return v_cruise

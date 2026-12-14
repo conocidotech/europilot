@@ -97,6 +97,19 @@ def section_hold_kph(section_limit_kph: int | None) -> int | None:
     return None
 
 
+def comfort_hold_kph(comfort_speed: int | None) -> int | None:
+    """km/h to cap cruise at on a calm residential road (EUROPILOT-68).
+
+    The gateway derives comfort_speed from the road's residential character (speed
+    bumps, crossings, living-street, low limit), clamped to the posted limit. Like
+    a section it is a continuous road-wide cap, not a point, so we hold it while on
+    the road (the planner min()s, the MPC tapers). None when the road has none.
+    """
+    if not comfort_speed or comfort_speed <= 0:
+        return None
+    return int(comfort_speed)
+
+
 def combined_camera_target(*targets: int | None) -> int | None:
     """Lowest of the camera-type caps (approach + section hold), or None."""
     live = [t for t in targets if t is not None and t > 0]
@@ -232,6 +245,7 @@ EASING_SECTION = "section"
 EASING_ROUNDABOUT = "roundabout"
 EASING_CURVE = "curve"
 EASING_BUMP = "bump"
+EASING_COMFORT = "comfort"
 
 
 def resolve_easing(*, camera_target: int | None, camera_distance_m: float | None,
@@ -239,7 +253,8 @@ def resolve_easing(*, camera_target: int | None, camera_distance_m: float | None
                    roundabout_target: int | None, roundabout_distance_m: float | None,
                    curve_target: int | None, curve_distance_m: float | None,
                    bump_target: int | None, bump_distance_m: float | None,
-                   camera_on: bool, roundabout_on: bool, curve_on: bool, bump_on: bool
+                   camera_on: bool, roundabout_on: bool, curve_on: bool, bump_on: bool,
+                   comfort_target: int | None = None, comfort_on: bool = False,
                    ) -> tuple[str, int, float]:
     """The binding advisory ease this cycle, for the UI + telemetry (EUROPILOT-66).
 
@@ -260,6 +275,8 @@ def resolve_easing(*, camera_target: int | None, camera_distance_m: float | None
         cands.append((EASING_CURVE, curve_target, curve_distance_m))
     if bump_on and bump_target is not None:
         cands.append((EASING_BUMP, bump_target, bump_distance_m))
+    if comfort_on and comfort_target is not None:
+        cands.append((EASING_COMFORT, comfort_target, None))   # road-wide; no distance
     if not cands:
         return (EASING_NONE, -1, -1.0)
     reason, target, dist = min(cands, key=lambda c: c[1])

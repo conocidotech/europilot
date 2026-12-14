@@ -18,7 +18,8 @@ PLANNER_KEYS = set(re.findall(r'get_bool\("(Europilot\w+Easing)"\)', EASING))
 
 def test_planner_reads_the_four_easing_keys():
   assert PLANNER_KEYS == {"EuropilotCameraEasing", "EuropilotRoundaboutEasing",
-                          "EuropilotCurveEasing", "EuropilotBumpEasing"}
+                          "EuropilotCurveEasing", "EuropilotBumpEasing",
+                          "EuropilotComfortEasing"}
 
 
 def test_each_key_has_a_restart_flagging_toggle():

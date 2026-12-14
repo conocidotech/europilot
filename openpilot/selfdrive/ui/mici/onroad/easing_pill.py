@@ -23,6 +23,7 @@ _LABELS = {
   "roundabout": "rotonde",
   "curve": "bocht",
   "bump": "drempel",
+  "comfort": "woonstraat",
 }
 
 _PAD_X = 30
