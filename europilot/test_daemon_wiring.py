@@ -25,4 +25,6 @@ def test_normal_path_publishes_a_valid_envelope(rel):
 def test_gps_daemons_listen_to_both_gps_services(rel):
     src = (ROOT / rel).read_text()
     assert 'SubMaster(["gpsLocation"])' not in src, rel
-    assert "GPS_SERVICES" in src and "ego_fix(" in src, rel
+    assert "GPS_SERVICES" in src and "pick_fix(" in src, rel
+    # EUROPILOT-72: fix/source transitions are logged, not silently swallowed
+    assert "GpsHealth()" in src and "gps_health.transition(" in src, rel

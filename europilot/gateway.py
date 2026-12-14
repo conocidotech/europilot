@@ -71,11 +71,12 @@ def main():
     from openpilot.common.realtime import Ratekeeper
     from openpilot.common.swaglog import cloudlog
 
-    from europilot.gps import GPS_SERVICES, ego_fix
+    from europilot.gps import GPS_SERVICES, GpsHealth, pick_fix
     from europilot.loopwatch import LoopWatch
 
     pm = messaging.PubMaster([SERVICE])
     sm = messaging.SubMaster(list(GPS_SERVICES))
+    gps_health = GpsHealth()
     client = MatrixSignClient()
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
     watch = LoopWatch("europilotd", budget_s=3.0 / RATE_HZ)
@@ -91,7 +92,11 @@ def main():
 
             match = None
             age = None
-            gps = ego_fix(sm)
+            picked = pick_fix(sm)
+            note = gps_health.transition(picked)
+            if note:
+                (cloudlog.info if picked else cloudlog.warning)("europilot_gatewayd " + note)
+            gps = picked[1] if picked else None
             if gps is not None:
                 client.poll(gps.latitude, gps.longitude)  # cold path, non-blocking
                 match = client.match(gps.latitude, gps.longitude, gps.bearingDeg)

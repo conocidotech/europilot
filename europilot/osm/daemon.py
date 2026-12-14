@@ -129,7 +129,7 @@ def main():
     from openpilot.common.realtime import Ratekeeper
     from openpilot.common.swaglog import cloudlog
 
-    from europilot.gps import GPS_SERVICES, ego_fix
+    from europilot.gps import GPS_SERVICES, GpsHealth, pick_fix
     from europilot.loopwatch import LoopWatch
 
     client = OsmTileClient()
@@ -139,6 +139,7 @@ def main():
     # both optional like the GPS.
     opt = ["carState", "modelV2"]
     sm = messaging.SubMaster(list(GPS_SERVICES) + opt, ignore_alive=opt, ignore_avg_freq=opt, ignore_valid=opt)
+    gps_health = GpsHealth()
     rk = Ratekeeper(RATE_HZ, print_delay_threshold=None)
     watch = LoopWatch("europilot_osmd", budget_s=3.0 / RATE_HZ)
 
@@ -150,7 +151,11 @@ def main():
             sm.update(0)
 
             advisory = Advisory.none()
-            gps = ego_fix(sm)
+            picked = pick_fix(sm)
+            note = gps_health.transition(picked)
+            if note:
+                (cloudlog.info if picked else cloudlog.warning)("europilot_osmd " + note)
+            gps = picked[1] if picked else None
             if gps is not None:
                 client.poll(gps.latitude, gps.longitude)   # cold path, non-blocking
                 side = blinker_side(sm["carState"], sm.recv_time["carState"], time.monotonic())
