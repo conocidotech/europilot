@@ -1,0 +1,54 @@
+name: upstream rebase canary
+
+# EUROPILOT-77 (EUROPILOT-10 criterion 6): every night, try our stack on top of
+# commaai/openpilot master with europilot/tools/upstream_sync.py (--skip-tests:
+# apply + regenerate, never move the base) and fail as soon as it no longer
+# applies cleanly. The job summary lists each conflicting file and whether it is
+# a listed touchpoint.
+# Read-only by construction: contents: read, the sync branch and worktree only
+# exist on the runner, nothing is pushed. Not on pull_request: upstream moving
+# must never block one of our PRs.
+
+on:
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch the pinned base and upstream master
+        run: |
+          base="$(cat europilot/UPSTREAM_BASE)"
+          git fetch --no-tags --depth=1 origin "$base"
+          since="$(git log -1 --format=%cd --date=format:%Y-%m-%d "$base")"
+          # history from just before the base, so upstream_sync can see base -> master
+          git fetch --no-tags --shallow-since="$(date -d "$since -2 days" +%Y-%m-%d)" \
+            https://github.com/commaai/openpilot.git +master:refs/remotes/upstream/master
+          echo "UPSTREAM_SHA=$(git rev-parse upstream/master)" >> "$GITHUB_ENV"
+
+      - name: Replay our stack on upstream master
+        run: |
+          set +e
+          python3 europilot/tools/upstream_sync.py upstream/master --ours=HEAD --skip-tests \
+            --worktree="$RUNNER_TEMP/canary-wt" > sync.log 2>&1
+          echo "SYNC_EXIT=$?" >> "$GITHUB_ENV"
+          cat sync.log
+
+      - name: Report
+        # exit 0 = applies cleanly, 2 = conflicts, 1 = NOT MEASURED; 1 and 2 fail the job
+        run: python3 europilot/tools/canary_report.py sync.log "$SYNC_EXIT" "$UPSTREAM_SHA" >> "$GITHUB_STEP_SUMMARY"
