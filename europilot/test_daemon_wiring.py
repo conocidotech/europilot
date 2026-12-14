@@ -28,3 +28,10 @@ def test_gps_daemons_listen_to_both_gps_services(rel):
     assert "GPS_SERVICES" in src and "pick_fix(" in src, rel
     # EUROPILOT-72: fix/source transitions are logged, not silently swallowed
     assert "GpsHealth()" in src and "gps_health.transition(" in src, rel
+
+
+def test_speed_limit_uses_the_context_comfort():
+    # EUROPILOT-46: the comfort target goes through ContextComfort (woonerf,
+    # fietsstraat, hysteresis), not straight from the gateway's comfortSpeed.
+    src = (ROOT / "speed_limit.py").read_text()
+    assert "ContextComfort()" in src and "context.update(" in src

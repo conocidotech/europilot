@@ -28,7 +28,6 @@ from europilot.cruise import (
     RoundaboutExitHold,
     bump_comfort_kph,
     bump_target_kph,
-    comfort_hold_kph,
     resolve_easing,
     roundabout_approach_kph,
     roundabout_target_kph,
@@ -137,6 +136,8 @@ def main():
     # The planner's own toggle reads, so the published binding ease matches what it applies.
     from europilot.easing import CruiseEasing
     toggles = CruiseEasing()
+    from europilot.context_speed import ContextComfort
+    context = ContextComfort()   # EUROPILOT-46: woonerf / fietsstraat / hysteresis
     watch = LoopWatch("europilot_speedlimitd", budget_s=3.0 / RATE_HZ)
 
     rsa_limit: int | None = None
@@ -185,6 +186,7 @@ def main():
             bp_distance = None
             bp_kind = ""
             comfort_speed = 0
+            cyclestreet = False
             if fresh("euMapAdvisory", now):
                 adv = sm["euMapAdvisory"]
                 if adv.valid:
@@ -202,6 +204,7 @@ def main():
                         rb_radius = adv.roundaboutRadiusM if adv.roundaboutRadiusM > 0 else 0
                     if adv.comfortSpeed > 0:
                         comfort_speed = adv.comfortSpeed
+                    cyclestreet = bool(adv.cyclestreet)
                     if adv.bumpDistance >= 0:
                         bp_distance = adv.bumpDistance
                         bp_kind = adv.bumpKind
@@ -258,8 +261,10 @@ def main():
                 dt_s=(now - prev_now) if prev_now is not None else 0.0, approach_target=bp_target,
             )
             prev_now = now
-            # Hold a comfortable speed on a calm residential road (road-wide cap).
-            comfort_target = comfort_hold_kph(comfort_speed)
+            # Hold a comfortable speed on a calm residential road (road-wide cap):
+            # the gateway's comfortSpeed, woonerf, fietsstraat, with release hysteresis.
+            comfort_target = context.update(now, comfort_speed=comfort_speed or None, road_class=str(road_class),
+                                            cyclestreet=cyclestreet, limit_kph=limit)
 
             cv_target = curve_target_kph(
                 curve_distance_m=cv_distance, curve_radius_m=cv_radius, v_ego_kph=v_ego_kph,
