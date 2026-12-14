@@ -1,0 +1,10 @@
+[Unit]
+Description=Rebuild Europilot OSM tiles daily
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=1800
+
+[Install]
+WantedBy=timers.target
