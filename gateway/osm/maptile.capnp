@@ -80,6 +80,25 @@ struct Bump {
   kind @1 :BumpKind;
 }
 
+enum SignKind {
+  stop @0;      # highway=stop
+  giveWay @1;   # highway=give_way (voorrang verlenen)
+}
+
+enum SignDirection {
+  both @0;      # no direction tag: applies to either travel direction
+  forward @1;   # direction=forward: only travelling along the way's node order
+  backward @2;  # direction=backward: only travelling against it
+}
+
+# A stop / give-way sign on THIS road (gateway/osm/signs.py, EUROPILOT-70).
+# Advisory HEADS-UP only: the device shows the next one ahead, never eases for it.
+struct Sign {
+  point @0 :Point;
+  kind @1 :SignKind;
+  direction @2 :SignDirection;
+}
+
 struct Road {
   id @0 :UInt64;
   roadClass @1 :RoadClass;
@@ -112,6 +131,9 @@ struct Road {
 
   # speed bumps on THIS road (gateway/osm/bumps.py)
   bumps @19 :List(Bump);
+
+  # stop / give-way signs on THIS road (gateway/osm/signs.py)
+  signs @20 :List(Sign);
 }
 
 struct MapTile {

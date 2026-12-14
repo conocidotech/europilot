@@ -59,6 +59,8 @@ def advisory_to_fields(a: Advisory) -> dict:
         "curveRadiusM": a.curve_radius_m or 0,
         "bumpDistance": a.bump_distance_m if a.bump_distance_m is not None else -1.0,
         "bumpKind": a.bump_kind or "",
+        "signDistance": a.sign_distance_m if a.sign_distance_m is not None else -1.0,
+        "signKind": a.sign_kind or "",
     }
 
 

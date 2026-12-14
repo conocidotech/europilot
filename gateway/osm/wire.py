@@ -33,6 +33,8 @@ _PRESENCE_ENUM = {None: "unknown", False: "absent", True: "present"}
 _CAMERA_KIND_ENUM = {"fixed": "fixed", "section": "section"}
 _ROUNDABOUT_KIND_ENUM = {"roundabout": "roundabout", "mini": "mini"}
 _BUMP_KIND_ENUM = {k: k for k in ("hump", "bump", "table", "cushion", "other")}
+_SIGN_KIND_ENUM = {"stop": "stop", "giveWay": "giveWay"}
+_SIGN_DIRECTION_ENUM = {"both": "both", "forward": "forward", "backward": "backward"}
 
 _SCHEMA = None
 
@@ -61,6 +63,15 @@ def normalize_roundabout(rb: dict) -> dict:
         "point": [_scale(rb["lat"]), _scale(rb["lon"])],
         "kind": _ROUNDABOUT_KIND_ENUM.get(rb.get("kind"), "roundabout"),
         "radiusM": _u8(rb.get("radius_m")),
+    }
+
+
+def normalize_sign(sg: dict) -> dict:
+    """Canonical, wire-ready form of one stop/give-way sign (EUROPILOT-70)."""
+    return {
+        "point": [_scale(sg["lat"]), _scale(sg["lon"])],
+        "kind": _SIGN_KIND_ENUM.get(sg.get("kind"), "stop"),
+        "direction": _SIGN_DIRECTION_ENUM.get(sg.get("direction"), "both"),
     }
 
 
@@ -112,6 +123,10 @@ def normalize_road(rec: dict) -> dict:
     bumps = [normalize_bump(b) for b in rec.get("bumps", [])]
     if bumps:
         road["bumps"] = sorted(bumps, key=lambda b: (b["point"][0], b["point"][1], b["kind"]))
+    # And for signs: a sign-less tile hashes exactly as before.
+    signs = [normalize_sign(s) for s in rec.get("signs", [])]
+    if signs:
+        road["signs"] = sorted(signs, key=lambda s: (s["point"][0], s["point"][1], s["kind"], s["direction"]))
     return road
 
 
@@ -208,6 +223,14 @@ def to_capnp_bytes(norm: dict, *, generated_at_unix_s: int = 0) -> bytes:
                 bm_list[k].point.lat = bn["point"][0]
                 bm_list[k].point.lon = bn["point"][1]
                 bm_list[k].kind = bn["kind"]
+        sgs = rn.get("signs", [])
+        if sgs:
+            sg_list = r.init("signs", len(sgs))
+            for k, sgn in enumerate(sgs):
+                sg_list[k].point.lat = sgn["point"][0]
+                sg_list[k].point.lon = sgn["point"][1]
+                sg_list[k].kind = sgn["kind"]
+                sg_list[k].direction = sgn["direction"]
     return tile.to_bytes()
 
 
@@ -256,5 +279,7 @@ def from_capnp_bytes(data: bytes) -> dict:
                 "roundabouts": [{"point": [rb.point.lat, rb.point.lon],
                                  "kind": str(rb.kind), "radiusM": rb.radiusM} for rb in r.roundabouts],
                 "bumps": [{"point": [b.point.lat, b.point.lon], "kind": str(b.kind)} for b in r.bumps],
+                "signs": [{"point": [sg.point.lat, sg.point.lon], "kind": str(sg.kind),
+                           "direction": str(sg.direction)} for sg in r.signs],
             } for r in tile.roads],
         }
