@@ -36,6 +36,8 @@ class TogglesLayoutMici(NavScroller):
                                    description="Slow down gently before a sharp bend.")
     easing_bump = BigParamControl("speed bump easing", "EuropilotBumpEasing", toggle_callback=restart_needed_callback,
                                   description="Slow down gently before a speed bump.")
+    easing_comfort = BigParamControl("residential comfort speed", "EuropilotComfortEasing", toggle_callback=restart_needed_callback,
+                                     description="Hold a calm speed (30-40 km/h) on quiet residential streets\nwith speed bumps and crossings.")
     is_metric_toggle = BigParamControl("use metric units", "IsMetric")
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
@@ -59,6 +61,7 @@ class TogglesLayoutMici(NavScroller):
       easing_roundabout,
       easing_curve,
       easing_bump,
+      easing_comfort,
       is_metric_toggle,
       ldw_toggle,
       always_on_dm_toggle,
@@ -74,6 +77,7 @@ class TogglesLayoutMici(NavScroller):
       ("EuropilotRoundaboutEasing", easing_roundabout),
       ("EuropilotCurveEasing", easing_curve),
       ("EuropilotBumpEasing", easing_bump),
+      ("EuropilotComfortEasing", easing_comfort),
       ("IsMetric", is_metric_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),

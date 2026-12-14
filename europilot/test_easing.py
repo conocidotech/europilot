@@ -21,7 +21,7 @@ class FakeParams:
 
 class FakeSM(dict):
   def __init__(self, gas=False, steer=False, fresh=True, valid=True, **targets):
-    t = {"cruiseTarget": 0, "roundaboutTarget": 0, "curveTarget": 0, "bumpTarget": 0, **targets}
+    t = {"cruiseTarget": 0, "roundaboutTarget": 0, "curveTarget": 0, "bumpTarget": 0, "comfortTarget": 0, **targets}
     super().__init__(carState=NS(gasPressed=gas, steeringPressed=steer), euSpeedLimit=NS(**t))
     self.valid = {"euSpeedLimit": valid}
     self.recv_time = {"euSpeedLimit": time.monotonic() if fresh else time.monotonic() - 5}
@@ -55,3 +55,15 @@ def test_floor_drops_implausible_targets():
 def test_steering_releases_roundabout_curve_bump_but_not_camera():
   sm = FakeSM(steer=True, cruiseTarget=50, roundaboutTarget=25, curveTarget=40, bumpTarget=20)
   assert abs(easing("Camera", "Roundabout", "Curve", "Bump").apply(30.0, sm, False) - 50 * KPH) < 1e-9
+
+
+def test_comfort_caps_and_is_not_released_by_steering():
+  # EUROPILOT-68: road-wide cap on a calm residential road; you steer normally there
+  for steer in (False, True):
+    assert abs(easing("Comfort").apply(20.0, FakeSM(steer=steer, comfortTarget=30), False) - 30 * KPH) < 1e-9
+
+
+def test_comfort_off_or_released_by_gas():
+  assert easing().apply(20.0, FakeSM(comfortTarget=30), False) == 20.0
+  assert easing("Comfort").apply(20.0, FakeSM(gas=True, comfortTarget=30), False) == 20.0
+  assert easing("Comfort").apply(20.0, FakeSM(comfortTarget=-1), False) == 20.0

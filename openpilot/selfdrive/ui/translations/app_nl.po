@@ -619,6 +619,14 @@ msgstr "Storing in het harness-relais"
 msgid "Hidden Network"
 msgstr "Verborgen netwerk"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid ""
+"Hold a calm speed (30-40 km/h) on quiet residential streets\n"
+"with speed bumps and crossings."
+msgstr ""
+"Rustig rijden (30-40 km/u) in woonstraten\n"
+"met drempels en oversteekplaatsen."
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "INACTIVE: connect to an unmetered network"
 msgstr "INACTIEF: verbind met een netwerk zonder datalimiet"
@@ -1750,6 +1758,10 @@ msgstr "microfoongeluid opnemen & uploaden"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "regulatory info"
 msgstr "wettelijke informatie"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "residential comfort speed"
+msgstr "comfortsnelheid in woonstraten"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""

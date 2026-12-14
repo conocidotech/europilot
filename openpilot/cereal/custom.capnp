@@ -147,6 +147,7 @@ struct SpeedLimit @0xda96579883444c35 {
   easingReason @8 :EasingReason;
   easingTarget @9 :Int16;      # km/h the binding ease caps to; -1 = nothing easing
   easingDistance @10 :Float32;  # m to the trigger; -1 = none / already inside a section
+  comfortTarget @11 :Int16;   # km/h to cap cruise at on a calm residential road; -1 = no easing
 
   enum EasingReason {
     none @0;
@@ -155,6 +156,7 @@ struct SpeedLimit @0xda96579883444c35 {
     roundabout @3;  # approaching a roundabout
     curve @4;       # approaching a sharp bend (MTSC)
     bump @5;        # approaching a speed bump
+    comfort @6;     # on a calm residential road (comfort speed)
   }
 
   # Ordered roughly by authority/currency. Append new sources; never renumber.

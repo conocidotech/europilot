@@ -28,6 +28,7 @@ from europilot.cruise import (
     RoundaboutExitHold,
     bump_comfort_kph,
     bump_target_kph,
+    comfort_hold_kph,
     resolve_easing,
     roundabout_approach_kph,
     roundabout_target_kph,
@@ -183,6 +184,7 @@ def main():
             cv_radius = 0
             bp_distance = None
             bp_kind = ""
+            comfort_speed = 0
             if fresh("euMapAdvisory", now):
                 adv = sm["euMapAdvisory"]
                 if adv.valid:
@@ -198,6 +200,8 @@ def main():
                         rb_distance = adv.roundaboutDistance
                         rb_kind = adv.roundaboutKind
                         rb_radius = adv.roundaboutRadiusM if adv.roundaboutRadiusM > 0 else 0
+                    if adv.comfortSpeed > 0:
+                        comfort_speed = adv.comfortSpeed
                     if adv.bumpDistance >= 0:
                         bp_distance = adv.bumpDistance
                         bp_kind = adv.bumpKind
@@ -254,6 +258,8 @@ def main():
                 dt_s=(now - prev_now) if prev_now is not None else 0.0, approach_target=bp_target,
             )
             prev_now = now
+            # Hold a comfortable speed on a calm residential road (road-wide cap).
+            comfort_target = comfort_hold_kph(comfort_speed)
 
             cv_target = curve_target_kph(
                 curve_distance_m=cv_distance, curve_radius_m=cv_radius, v_ego_kph=v_ego_kph,
@@ -270,6 +276,7 @@ def main():
             dat.roundaboutTarget = rb_target if rb_target is not None else -1
             dat.curveTarget = cv_target if cv_target is not None else -1
             dat.bumpTarget = bp_target if bp_target is not None else -1
+            dat.comfortTarget = comfort_target if comfort_target is not None else -1
 
             # Observability (EUROPILOT-66): the binding ease among the enabled
             # toggles, for the UI pill + telemetry. Never feeds control.
@@ -281,6 +288,7 @@ def main():
                 bump_target=bp_target, bump_distance_m=bp_distance,
                 camera_on=toggles.camera, roundabout_on=toggles.roundabout,
                 curve_on=toggles.curve, bump_on=toggles.bump,
+                comfort_target=comfort_target, comfort_on=toggles.comfort,
             )
             dat.easingReason = reason
             dat.easingTarget = e_target
@@ -297,6 +305,7 @@ def main():
                 m.euSpeedLimit.roundaboutTarget = -1
                 m.euSpeedLimit.curveTarget = -1
                 m.euSpeedLimit.bumpTarget = -1
+                m.euSpeedLimit.comfortTarget = -1
                 pm.send(SERVICE, m)
             except Exception:
                 cloudlog.exception("europilot_speedlimitd could not publish fail-closed heartbeat")

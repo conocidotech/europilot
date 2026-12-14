@@ -1184,6 +1184,16 @@ msgid "Slow down gently before a speed bump."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid "residential comfort speed"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
+msgid ""
+"Hold a calm speed (30-40 km/h) on quiet residential streets\n"
+"with speed bumps and crossings."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/toggles.py
 msgid "use metric units"
 msgstr ""
 
