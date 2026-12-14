@@ -67,3 +67,10 @@ def test_comfort_off_or_released_by_gas():
   assert easing().apply(20.0, FakeSM(comfortTarget=30), False) == 20.0
   assert easing("Comfort").apply(20.0, FakeSM(gas=True, comfortTarget=30), False) == 20.0
   assert easing("Comfort").apply(20.0, FakeSM(comfortTarget=-1), False) == 20.0
+
+
+def test_comfort_has_its_own_floor_for_woonerf_and_fietsstraat():
+  # EUROPILOT-46: 15 (woonerf) and 25 (fietsstraat) are below the generic 30 floor
+  for kph in (15, 25):
+    assert abs(easing("Comfort").apply(20.0, FakeSM(comfortTarget=kph), False) - kph * KPH) < 1e-9
+  assert easing("Comfort").apply(20.0, FakeSM(comfortTarget=10), False) == 20.0   # still a floor

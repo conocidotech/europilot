@@ -26,6 +26,9 @@ EU_MIN_TARGET_KPH = 30
 EU_MIN_ROUNDABOUT_KPH = 20
 # Speed bumps are taken at 15-25 km/h (europilot.cruise BUMP_KPH); their own floor.
 EU_MIN_BUMP_KPH = 15
+# Comfort (EUROPILOT-46): a woonerf is taken at walking pace (15), a fietsstraat
+# at 25 -- the 30 floor would drop both silently. Same floor as context_speed.
+EU_MIN_COMFORT_KPH = 15
 
 
 def eu_target_ok(target_kph, floor_kph: float = EU_MIN_TARGET_KPH) -> bool:
@@ -66,6 +69,6 @@ class CruiseEasing:
       v_cruise = min(v_cruise, sl.bumpTarget * KPH_TO_MS)
     # Comfort (EUROPILOT-68): a road-wide cap on calm residential streets. No
     # steering yield -- you steer normally there; the gas pedal still releases it.
-    if self.comfort and eu_target_ok(sl.comfortTarget):
+    if self.comfort and eu_target_ok(sl.comfortTarget, EU_MIN_COMFORT_KPH):
       v_cruise = min(v_cruise, sl.comfortTarget * KPH_TO_MS)
     return v_cruise
