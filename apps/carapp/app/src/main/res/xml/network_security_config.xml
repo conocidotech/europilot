@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The comma serves its status over plain HTTP on the phone's own hotspot (EUROPILOT-79).
-     Android cannot scope cleartext to private ranges, so it is allowed app-wide; the app
-     only ever connects to the address the user enters, and only reads. -->
+     Android cannot scope cleartext to private ranges, so it is allowed app-wide; plain HTTP
+     only goes to private IPv4 addresses the user's own comma reported (or the user entered),
+     and only reads. app.europilot.eu is HTTPS. -->
 <network-security-config>
   <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

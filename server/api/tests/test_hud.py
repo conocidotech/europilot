@@ -76,3 +76,24 @@ def test_unknown_keys_and_oversized_hud_are_dropped(app_mod, hud_world):  # noqa
   big = {**HUD, "alert": {"text": "x" * (app_mod.HUD_MAX_BYTES + 10)}}
   assert _post(hud_world, "dongle-carol", hud=big).status_code == 200
   assert hud_world["carol"].get("/api/devices/dongle-carol/hud").json() == {"connected": False}
+
+
+def test_lan_is_kept_only_as_private_ipv4(hud_world):
+  lan = ["192.168.43.1", "8.8.8.8", "127.0.0.1", "nonsense", "10.0.0.5", "192.168.43.1"]
+  assert _post(hud_world, "dongle-carol", hud={**HUD, "lan": lan}).status_code == 200
+  assert hud_world["carol"].get("/api/devices/dongle-carol/hud").json()["lan"] == ["192.168.43.1", "10.0.0.5"]
+
+
+def test_my_devices_lists_only_my_own(app_mod, hud_world):  # noqa: F811
+  assert TestClient(app_mod.app).get("/api/me/devices").status_code == 401
+  ids = {d["dongle_id"] for d in hud_world["carol"].get("/api/me/devices").json()["devices"]}
+  assert ids == {"dongle-carol", "dongle-unsigned"}
+  assert hud_world["dave"].get("/api/me/devices").json() == {"devices": []}
+
+
+def test_app_login_is_a_303_with_a_session_cookie(app_mod):  # noqa: F811
+  c = TestClient(app_mod.app)
+  ok = c.post("/login", data={"username": "carol", "password": "pw-carol"}, follow_redirects=False)
+  assert ok.status_code == 303 and "session" in ok.cookies
+  bad = TestClient(app_mod.app).post("/login", data={"username": "carol", "password": "x"}, follow_redirects=False)
+  assert bad.status_code == 200 and "session" not in bad.cookies
