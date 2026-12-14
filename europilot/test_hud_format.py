@@ -1,6 +1,6 @@
 """Tests for the pure onroad-HUD value logic."""
 
-from europilot.hud_format import context_chip, sign_number, source_badge
+from europilot.hud_format import LANE_CLOSURE_MAX_SHOW_M, context_chip, lane_closure, sign_number, source_badge
 
 
 class TestSignNumber:
@@ -44,3 +44,27 @@ class TestContextChip:
     def test_nothing_when_plain_or_invalid(self):
         assert context_chip(True, in_residential=False, cyclestreet=False) is None
         assert context_chip(False, in_residential=True, cyclestreet=True) is None
+
+
+# --- EUROPILOT-71: lane closure ------------------------------------------------
+
+
+def test_lane_closure_counts_lanes_and_formats_distance():
+    assert lane_closure(True, "A2", [2], 800.0, False) == ("A2 - 1 strook dicht", "800 m", False)
+    assert lane_closure(True, "A12", [1, 2, 2], 1500.0, True) == ("A12 - 2 stroken dicht", "1.5 km", True)
+
+
+def test_lane_closure_never_names_a_lane_number():
+    text, _, _ = lane_closure(True, "A2", [3], 500.0, False)
+    assert "3" not in text
+
+
+def test_lane_closure_hidden_when_nothing_to_say():
+    assert lane_closure(False, "A2", [2], 800.0, False) is None          # no gantry
+    assert lane_closure(True, "A2", [], 800.0, False) is None            # nothing closed
+    assert lane_closure(True, "A2", [2], -5.0, False) is None            # already passed
+    assert lane_closure(True, "A2", [2], LANE_CLOSURE_MAX_SHOW_M + 1, False) is None
+
+
+def test_lane_closure_without_road_name():
+    assert lane_closure(True, "  ", [1], 300.0, False)[0] == "1 strook dicht"

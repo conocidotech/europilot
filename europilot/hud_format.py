@@ -47,3 +47,29 @@ def context_chip(valid: bool, in_residential: bool, cyclestreet: bool) -> str | 
     if in_residential:
         return "WOONWIJK"
     return None
+
+
+# --- EUROPILOT-71: lane-closure heads-up from the upcoming NDW gantry ----------
+
+# Motorway gantries: announce further out than a stop sign.
+LANE_CLOSURE_MAX_SHOW_M = 2000.0
+
+
+def lane_closure(valid: bool, road: str, closed_lanes, distance_m: float,
+                 flashing: bool) -> tuple[str, str, bool] | None:
+    """(text, distance text, red?) for the next gantry with closed lanes, or None.
+
+    Says HOW MANY lanes are closed, not which: the NDW lane index cannot be shown
+    as "strook 2" because which side lane 1 is on was not verifiable from the
+    sign data, and a wrong lane is worse than no lane. Red when the gantry is
+    flashing (active incident warning), else amber.
+    """
+    lanes = {n for n in (closed_lanes or ()) if isinstance(n, int) and not isinstance(n, bool)}
+    if not valid or not lanes or distance_m is None or not 0 <= distance_m <= LANE_CLOSURE_MAX_SHOW_M:
+        return None
+    n = len(lanes)
+    what = "1 strook dicht" if n == 1 else f"{n} stroken dicht"
+    road = (road or "").strip()
+    text = f"{road} - {what}" if road else what
+    dist = f"{distance_m / 1000:.1f} km" if distance_m >= 1000 else f"{int(distance_m)} m"
+    return text, dist, bool(flashing)
