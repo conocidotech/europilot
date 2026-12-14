@@ -31,6 +31,7 @@ without a story code.
 | `openpilot/selfdrive/ui/layouts/home.py` | europilot wordmark in the header | — | UI entrypoint candidate |
 | `openpilot/selfdrive/ui/mici/layouts/home.py` | europilot branding on the comma four home | — | UI entrypoint candidate |
 | `openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py` | language choice on the comma four | EUROPILOT-74 | review |
+| `openpilot/selfdrive/ui/mici/layouts/settings/toggles.py` | on-device toggles for the four easing features | EUROPILOT-67 | review |
 | `openpilot/selfdrive/ui/mici/onroad/alert_renderer.py` | translate alerts when drawn | EUROPILOT-74 | review |
 | `openpilot/selfdrive/ui/mici/onroad/augmented_road_view.py` | draws the easing pill (why the car eases) on the comma four | EUROPILOT-66 | UI entrypoint candidate |
 | `openpilot/selfdrive/ui/mici/onroad/model_renderer.py` | europilot colours on the path | — | UI entrypoint candidate |

@@ -25,6 +25,17 @@ class TogglesLayoutMici(NavScroller):
                                                    "Set speed is a maximum, not a target.\n" +
                                                    "These are alpha features. Expect mistakes.\n" +
                                                    "The path colors show acceleration and braking.")
+    # Europilot advisory easing (opt-in). Read once at process start, so a change
+    # takes effect on the next drive -> flag a restart. Section-hold (trajectcontrole)
+    # rides along with the camera toggle.
+    easing_camera = BigParamControl("camera & section easing", "EuropilotCameraEasing", toggle_callback=restart_needed_callback,
+                                    description="Slow down gently before a speed camera\nand hold the limit through an average-speed section.")
+    easing_roundabout = BigParamControl("roundabout easing", "EuropilotRoundaboutEasing", toggle_callback=restart_needed_callback,
+                                        description="Slow down gently before a roundabout\nand keep a comfortable speed through it.")
+    easing_curve = BigParamControl("curve easing", "EuropilotCurveEasing", toggle_callback=restart_needed_callback,
+                                   description="Slow down gently before a sharp bend.")
+    easing_bump = BigParamControl("speed bump easing", "EuropilotBumpEasing", toggle_callback=restart_needed_callback,
+                                  description="Slow down gently before a speed bump.")
     is_metric_toggle = BigParamControl("use metric units", "IsMetric")
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
@@ -44,6 +55,10 @@ class TogglesLayoutMici(NavScroller):
     self._scroller.add_widgets([
       self._personality_toggle,
       self._experimental_btn,
+      easing_camera,
+      easing_roundabout,
+      easing_curve,
+      easing_bump,
       is_metric_toggle,
       ldw_toggle,
       always_on_dm_toggle,
@@ -55,6 +70,10 @@ class TogglesLayoutMici(NavScroller):
     # Toggle lists
     self._refresh_toggles = (
       ("ExperimentalMode", self._experimental_btn),
+      ("EuropilotCameraEasing", easing_camera),
+      ("EuropilotRoundaboutEasing", easing_roundabout),
+      ("EuropilotCurveEasing", easing_curve),
+      ("EuropilotBumpEasing", easing_bump),
       ("IsMetric", is_metric_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
