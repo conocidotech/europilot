@@ -403,4 +403,4 @@ if __name__ == "__main__":
     road_camera_view.close()
 
 
-from openpilot.selfdrive.ui.mici.onroad.europilot_overlays import eu_overlays  # noqa: E402  europilot: at the end, away from upstream's imports
+from openpilot.selfdrive.ui.mici.onroad.europilot_overlays import eu_overlays  # europilot: at the end, away from upstream's imports
