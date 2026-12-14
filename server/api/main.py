@@ -144,6 +144,13 @@ def init_db():
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS hud (
+                dongle_id TEXT PRIMARY KEY,
+                hud_json TEXT NOT NULL,
+                updated_at REAL NOT NULL
+            )
+        """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS telemetry (
                 dongle_id TEXT PRIMARY KEY,
                 frame_json TEXT NOT NULL,
@@ -281,6 +288,7 @@ class TelemetryIn(BaseModel):
     speed_mps: float | None = None
     leads: list[TelemetryObject] = []
     tracks: list[TelemetryObject] = []
+    hud: dict | None = None   # EUROPILOT-79: the hud_stream snapshot, kept only from a signed device
 
 
 class RideIn(BaseModel):
@@ -643,6 +651,7 @@ def _user_owns_device(request: Request, dongle_id: str) -> bool:
 def device_telemetry(frame: TelemetryIn, request: Request):
     authenticate_device(request, frame.dongle_id)
     now = time.time()
+    hud = _accept_hud(frame.dongle_id, frame.hud)
     payload = {
         "lat": frame.lat, "lon": frame.lon,
         "bearing": frame.bearing, "speed_mps": frame.speed_mps,
@@ -663,6 +672,12 @@ def device_telemetry(frame: TelemetryIn, request: Request):
                  frame_json=excluded.frame_json, updated_at=excluded.updated_at""",
             (frame.dongle_id, json.dumps(payload), now),
         )
+        if hud is not None:
+            conn.execute(
+                """INSERT INTO hud (dongle_id, hud_json, updated_at) VALUES (?, ?, ?)
+                   ON CONFLICT(dongle_id) DO UPDATE SET hud_json=excluded.hud_json, updated_at=excluded.updated_at""",
+                (frame.dongle_id, json.dumps(hud), now),
+            )
         # a telemetry frame also proves the device is alive -> keep last_seen fresh
         conn.execute("UPDATE devices SET last_seen=? WHERE dongle_id=?", (now, frame.dongle_id))
         conn.commit()
@@ -684,6 +699,49 @@ def get_device_telemetry(dongle_id: str, request: Request):
         return {"live": False}
     return {"live": True, "age_s": round(time.time() - row["updated_at"], 2),
             **json.loads(row["frame_json"])}
+
+
+# --- Car screen via the server (EUROPILOT-79) -----------------------------------
+#
+# The phone shows the comma's HUD on Android Auto. Off the comma's hotspot it reads it
+# here. A speed limit on someone's car screen must come from that car: a HUD block is
+# stored only when the frame was signed with the device's pinned key (EUROPILOT-81),
+# never during the unsigned grace period. A HUD older than HUD_STALE_S is reported as
+# "not connected", never as a value.
+
+HUD_STALE_S = 3.0
+HUD_MAX_BYTES = 4096
+_HUD_KEYS = ("schema", "speed_limit", "ahead", "openpilot", "alert")
+
+
+def _accept_hud(dongle_id: str, hud: dict | None) -> dict | None:
+    if not hud:
+        return None
+    with get_db() as conn:
+        row = conn.execute("SELECT device_pubkey FROM devices WHERE dongle_id=?", (dongle_id,)).fetchone()
+    if not row or not row["device_pubkey"]:
+        return None   # authenticate_device passed, but unsigned (grace): no HUD from it
+    kept = {k: hud[k] for k in _HUD_KEYS if k in hud}
+    if not kept or len(json.dumps(kept)) > HUD_MAX_BYTES:
+        return None
+    return kept
+
+
+@app.get("/api/devices/{dongle_id}/hud")
+def get_device_hud(dongle_id: str, request: Request):
+    user = get_session(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    if not (user.get("is_admin") or _user_owns_device(request, dongle_id)):
+        raise HTTPException(status_code=403, detail="Not your device")
+    with get_db() as conn:
+        row = conn.execute("SELECT hud_json, updated_at FROM hud WHERE dongle_id=?", (dongle_id,)).fetchone()
+    if not row:
+        return {"connected": False}
+    age = time.time() - row["updated_at"]
+    if age > HUD_STALE_S:
+        return {"connected": False, "age_s": round(age, 1)}
+    return {"connected": True, "age_s": round(age, 2), **json.loads(row["hud_json"])}
 
 
 # --- Rides API endpoints ---

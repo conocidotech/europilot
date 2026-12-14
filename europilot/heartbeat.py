@@ -45,7 +45,8 @@ TELEMETRY_MAX_OBJECTS = 32    # cap leads/tracks per frame (bound payload size)
 # ublox devices publish gpsLocationExternal. The fork's advisory daemons use
 # gpsLocation, so subscribe to both and take whichever has a fix.
 GPS_SERVICES = ["gpsLocation", "gpsLocationExternal"]
-TELEMETRY_SERVICES = [*GPS_SERVICES, "modelV2", "liveTracks", "carState", "euSpeedLimit"]
+TELEMETRY_SERVICES = [*GPS_SERVICES, "modelV2", "liveTracks", "carState", "euSpeedLimit",
+                      "euMapAdvisory", "selfdriveState"]   # the last two: HUD for the car screen (EUROPILOT-79)
 DEVICE_NAME = "Europilot"
 NAME_FILE = "/data/europilot_device_name"   # optional: one line overrides the display name
 
@@ -227,7 +228,24 @@ def collect_telemetry(dongle_id: str, sm) -> dict | None:
     except Exception:
         tracks = []
 
-    return build_telemetry(dongle_id, gps, leads, tracks, _read_easing(sm))
+    frame = build_telemetry(dongle_id, gps, leads, tracks, _read_easing(sm))
+    if frame is not None:
+        hud = _read_hud(sm)
+        if hud is not None:
+            frame["hud"] = hud
+    return frame
+
+
+def _read_hud(sm) -> dict | None:
+    """The same snapshot the local stream serves (EUROPILOT-79), for the server route.
+
+    Stale blocks are already ok=False inside it; a failure means no HUD, never a frame
+    without telemetry."""
+    try:
+        from europilot.hud_stream import snapshot
+        return snapshot(sm, time.monotonic())
+    except Exception:
+        return None
 
 
 def _read_easing(sm) -> dict | None:
