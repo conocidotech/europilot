@@ -482,7 +482,7 @@ class GuiApplication:
     if cache_key in self._textures:
       return self._textures[cache_key]
 
-    with as_file(ASSETS_DIR.joinpath(asset_path)) as fspath:
+    with as_file(eu_asset(ASSETS_DIR, asset_path)) as fspath:  # europilot: EUROPILOT-7 overlay
       image_obj = self._load_image_from_path(fspath.as_posix(), width, height, alpha_premultiply, keep_aspect_ratio, flip_x)
       texture_obj = self._load_texture_from_image(image_obj)
 
@@ -906,3 +906,5 @@ class GuiApplication:
 
 
 gui_app = GuiApplication()
+
+from europilot.branding import eu_asset  # europilot: EUROPILOT-7 (end of file: keeps upstream imports untouched)

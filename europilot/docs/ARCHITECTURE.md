@@ -31,6 +31,12 @@ Our cereal messages are the upstream `CustomReservedN` slots, renamed: structs i
 (@107/@108/@110) in `log.capnp`. Only the names change, never the IDs or the struct type ids;
 `europilot/tools/capnp_reserved_check.py` enforces that in CI.
 
+### Branding
+
+`europilot/branding.py`, two one-line hooks:
+- **Images:** `gui_app.texture()` looks in `europilot/overlay/assets/` before the upstream assets. To swap a logo or icon, add a file with the upstream path (`images/spinner_comma.png` is our boot logo); new images are named `europilot_*`. Nothing is copied over upstream files, so the device checkout stays clean.
+- **Text:** `UnifiedLabel.text` renames the product "openpilot" to "Europilot". comma's own services (data sharing, comma.ai/terms, connect.comma.ai pairing), "upstream openpilot", and paths/URLs/identifiers stay as they are.
+
 ### Params
 
 Our keys live in `europilot/params_keys.inc`, pulled into `common/params_keys.h` by one

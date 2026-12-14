@@ -44,7 +44,8 @@ without a story code.
 | `openpilot/selfdrive/ui/ui.py` | starts the europilot UI parts | — | UI entrypoint: target touchpoint |
 | `openpilot/selfdrive/ui/ui_state.py` | subscribes the UI to euSpeedLimit | EUROPILOT-66 | hook: target touchpoint |
 | `openpilot/system/manager/process_config.py` | registers our processes | — | hook: target touchpoint |
-| `openpilot/system/ui/spinner.py` | europilot boot logo | — | review |
+| `openpilot/system/ui/lib/application.py` | `texture()` looks in `europilot/overlay/assets/` first: every logo/icon swap is a new file (replaced the spinner.py edit) | EUROPILOT-7 | keep (by design) |
+| `openpilot/system/ui/widgets/label.py` | `UnifiedLabel.text` renames the product "openpilot" to "Europilot" (`europilot/branding.py`); comma services stay comma | EUROPILOT-7 | keep (by design) |
 | `uv.lock` | cryptography for Ed25519 | EUROPILOT-63 | regenerate after a sync, never hand-merge |
 
 ## Syncing to a new upstream release (EUROPILOT-76)
