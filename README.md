@@ -4,9 +4,10 @@
 
 **openpilot, optimized for European driving.**
 
-A merge-safe fork of [comma.ai's openpilot](https://github.com/commaai/openpilot) that adds EU-specific features while staying fully compatible with upstream updates.
+A fork of [comma.ai's openpilot](https://github.com/commaai/openpilot) that adds EU-specific
+driving context while staying close enough to upstream to follow its releases.
 
-[Website](https://europilot.eu) · [Upstream Docs](https://docs.comma.ai)
+[Website](https://europilot.eu) · [Upstream openpilot](https://github.com/commaai/openpilot) · [Upstream docs](https://docs.comma.ai)
 
 </div>
 
@@ -14,33 +15,45 @@ A merge-safe fork of [comma.ai's openpilot](https://github.com/commaai/openpilot
 
 ## What is Europilot?
 
-Europilot builds on top of openpilot to better support driving conditions across Europe — speed limits, road signage, local regulations, and driving styles that differ from the North American defaults.
+Europilot runs on a **comma four** and adds what North-American defaults miss on European roads:
 
-It runs on [comma four](https://comma.ai/shop) hardware.
+- **Speed limits** fused from NDW matrix signs, the car's own sign recognition (RSA) and OSM.
+- **Advisory cruise easing**, opt-in per feature: speed cameras and average-speed sections,
+  roundabouts, sharp bends, speed bumps, and a calm comfort speed on residential streets,
+  woonerven and fietsstraten.
+- **Heads-ups** on the screen for stop / give-way signs and closed lanes.
+- **Dutch UI**, including the driving alerts.
+- Its own backend (`app.europilot.eu`): device heartbeat, signed map tiles, feature flags.
 
-## Merge-safe architecture
+Every driving feature **only ever lowers** the cruise target, is **off by default**, and falls
+back to stock openpilot behaviour when its data is missing, stale or invalid.
 
-All Europilot changes are designed to merge cleanly with upstream openpilot:
+## How it stays mergeable
 
-- **New files only** — no modifications to existing openpilot source files
-- **Config overlays** — EU-specific parameters loaded via environment variables
-- **Feature flags** — remote toggles with Ed25519-signed responses for safety
+Europilot does modify upstream files, but as few as possible and each one on purpose:
 
-This means Europilot can pull in the latest openpilot improvements without merge conflicts.
+- Our code lives in `europilot/`, `gateway/` and `server/`; upstream files carry a **hook**
+  (usually one line) that calls into it.
+- Every modified upstream file is listed, with its reason, in
+  [`europilot/UPSTREAM_TOUCHPOINTS.md`](europilot/UPSTREAM_TOUCHPOINTS.md). CI fails on an
+  unlisted one.
+- We track an upstream **release tag** (`europilot/UPSTREAM_BASE`), not master, and move it with
+  `europilot/tools/upstream_sync.py`. A nightly canary tries our stack on upstream master.
+
+Details: [architecture](europilot/docs/ARCHITECTURE.md) · [contributing](europilot/docs/CONTRIBUTING.md).
 
 ## Getting started
 
-Flash your comma four with Europilot using the installer:
+- **Put Europilot on a comma four:** [setup guide](europilot/docs/SETUP.md). There is no
+  one-line installer yet; switching is done over SSH and is fully reversible.
+- **Develop:** the same guide, section *Development*.
 
-```
-bash <(curl -fsSL europilot.eu/install)
-```
-
-> **Note:** Europilot is under active development. The installer will be available once the first stable release is ready.
+> Europilot is under active development and is driver-assistance software: you remain
+> responsible for the car at all times.
 
 ## Project
 
-Europilot is built by [Conocido](https://github.com/conocidotech) and tracked in [Avanance](https://avanance.eu).
+Europilot is built by [Conocido](https://github.com/conocidotech).
 
 ## License
 
