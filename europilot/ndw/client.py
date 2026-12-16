@@ -51,7 +51,7 @@ def tile_of(lat: float, lon: float) -> tuple[int, int]:
 class _Snapshot:
     """Signs for one padded tile, plus the box they were taken from."""
 
-    __slots__ = ("tile", "bounds", "index", "states", "fetched_at")
+    __slots__ = ("bounds", "fetched_at", "index", "states", "tile")
 
     def __init__(self, tile, bounds, index, states, fetched_at):
         self.tile = tile

@@ -48,7 +48,7 @@ def test_none_when_no_roundabouts():
 
 def test_picks_nearest_ahead():
     road = _road([Roundabout(52.0, 5.008, "roundabout", 20), Roundabout(52.0, 5.004, "mini", 0)])
-    dist, kind, radius = next_roundabout_ahead(POSE_START, EAST, road)
+    dist, kind, _radius = next_roundabout_ahead(POSE_START, EAST, road)
     assert kind == "mini"        # 5.004 is nearer than 5.008
     assert 200 < dist < 320
 

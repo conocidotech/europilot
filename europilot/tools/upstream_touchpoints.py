@@ -36,6 +36,10 @@ def modified_upstream_files(base: str) -> dict[str, tuple[int, int]]:
     added, removed, path = line.split("\t", 2)
     if path.startswith(OURS):
       continue
+    if added == "0" and removed == "0":
+      # No content change: a stat-dirty file, or an LFS file in a checkout without
+      # git-lfs (the clean filter is missing). Not a touchpoint (seen in CI on v1.0).
+      continue
     files[path] = (int(added) if added != "-" else 0, int(removed) if removed != "-" else 0)
   return files
 
