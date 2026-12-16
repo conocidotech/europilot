@@ -1,0 +1,28 @@
+name: upstream budget
+
+# EUROPILOT-10: fails when a PR modifies an upstream openpilot file that is not
+# listed in europilot/UPSTREAM_TOUCHPOINTS.md. Runs on every PR (no path filter):
+# the point is to catch edits OUTSIDE europilot/.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the pinned upstream base
+        run: git fetch --no-tags --depth=1 origin "$(cat europilot/UPSTREAM_BASE)"
+      - name: Touchpoint budget
+        # exit 1 = NOT MEASURED, 2 = unlisted touchpoint; both fail the job
+        run: python3 europilot/tools/upstream_touchpoints.py
+      - name: log.capnp only renames customReservedN (EUROPILOT-10 criterion 5)
+        # exit 1 = NOT MEASURED, 2 = a new field / changed ID / changed struct
+        run: python3 europilot/tools/capnp_reserved_check.py

@@ -280,7 +280,7 @@ class UnifiedLabel(Widget):
   @property
   def text(self) -> str:
     """Get the current text content."""
-    return str(_resolve_value(self._text))
+    return brand_text(str(_resolve_value(self._text)))  # europilot: EUROPILOT-7 product name
 
   @property
   def font_size(self) -> int:
@@ -698,3 +698,5 @@ class UnifiedLabel(Widget):
       color = rl.Color(self._text_color.r, self._text_color.g, self._text_color.b, alpha)
       rl.draw_text_ex(self._font, ch, rl.Vector2(cursor_x, current_y), self._font_size, 0, color)
       cursor_x += char_width + self._spacing_pixels
+
+from europilot.branding import brand_text  # europilot: EUROPILOT-7 (end of file: keeps upstream imports untouched)

@@ -1,0 +1,53 @@
+name: carapp
+
+on:
+  pull_request:
+    paths: ["apps/carapp/**", ".github/workflows/carapp.yaml"]
+  push:
+    branches: [master]
+    paths: ["apps/carapp/**", ".github/workflows/carapp.yaml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CARAPP_KEYSTORE_PASSWORD: ${{ secrets.CARAPP_KEYSTORE_PASSWORD }}
+      # SHA-256 of the europilot-car signing certificate (Keeper: europilot-carapp-keystore-b64)
+      CARAPP_CERT_SHA256: "8dc2b2c0061662e1ebdf7ca24c35f90bac02d2d5cc68022eb86687ee0b397f9e"
+    defaults:
+      run:
+        working-directory: apps/carapp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.CARAPP_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::CARAPP_KEYSTORE_B64 ontbreekt -- geen APK met een willekeurige sleutel"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/carapp.p12"
+          echo "CARAPP_KEYSTORE_FILE=$RUNNER_TEMP/carapp.p12" >> "$GITHUB_ENV"
+      - name: Unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Lint
+        run: gradle --no-daemon :app:lintDebug
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          got=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          echo "certificate SHA-256: $got"
+          if [ "$got" != "$CARAPP_CERT_SHA256" ]; then echo "::error::APK is niet met de europilot-car-sleutel ondertekend"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: europilot-car-debug
+          path: apps/carapp/app/build/outputs/apk/debug/*.apk

@@ -275,6 +275,7 @@ class AugmentedRoadView(CameraView):
     self._driver_state_renderer.set_warning(warning and event in DM_ALERTS and (ui_state.status != UIStatus.DISENGAGED or ui_state.always_on_dm))
     self._alert_renderer.render(self._content_rect)
     self._hud_renderer.render(self._content_rect)
+    eu_overlays(self).render(self._content_rect)  # europilot: EUROPILOT-78
 
     self._confidence_ball.set_hidden(show_navigation or (alert_to_render is not None and not not_animating_out))
     self._confidence_ball.render(self._content_rect)
@@ -451,3 +452,6 @@ if __name__ == "__main__":
       road_camera_view.render(rl.Rectangle(0, 0, gui_app.width, gui_app.height))
   finally:
     road_camera_view.close()
+
+
+from openpilot.selfdrive.ui.mici.onroad.europilot_overlays import eu_overlays  # europilot: at the end, away from upstream's imports

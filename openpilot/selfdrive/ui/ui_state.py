@@ -76,6 +76,9 @@ class UIState:
         "vehicleParameters",
         "testJoystick",
         "rawAudioData",
+        "euSpeedLimit",
+        "euMapAdvisory",
+        "euNdwMatrixSigns",
       ]
     )
 

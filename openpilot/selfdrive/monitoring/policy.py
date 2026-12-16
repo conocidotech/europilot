@@ -10,6 +10,7 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
 from openpilot.common.stat_live import RunningStatFilter
 from openpilot.common.transformations.camera import DEVICE_CAMERAS
+from europilot.dm_relax import ConfidenceRelaxMixin, ConfidenceRelaxSettings  # europilot EUROPILOT-75
 
 AlertLevel = log.DriverMonitoringState.AlertLevel
 MonitoringPolicy = log.DriverMonitoringState.MonitoringPolicy
@@ -23,7 +24,7 @@ def to_percent(v):
 #  We recommend that you do not change these numbers from the defaults.
 # ******************************************************************************************
 
-class DRIVER_MONITOR_SETTINGS:
+class DRIVER_MONITOR_SETTINGS(ConfidenceRelaxSettings):  # europilot
   def __init__(self):
     # https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ:L_202501899
     self._ALERT_MIN_SPEED = 2.8  # 10 km/h
@@ -165,7 +166,7 @@ def face_orientation_from_model(orient_model, pos_model, rpy_calib):
   return pitch, yaw
 
 
-class DriverMonitoring:
+class DriverMonitoring(ConfidenceRelaxMixin):  # europilot: EUROPILOT-60 confidence relax
   def __init__(self, rhd_saved=False, settings=None, always_on=False):
     # init policy settings
     self.settings = settings if settings is not None else DRIVER_MONITOR_SETTINGS()
@@ -210,6 +211,7 @@ class DriverMonitoring:
     self.dcam_uncertain_cnt = 0
     self.dcam_reset_cnt = 0
 
+    self._init_confidence_relax(Params)  # europilot
     self._reset_awareness()
     self._set_policy(MonitoringPolicy.vision)
 
@@ -236,7 +238,7 @@ class DriverMonitoring:
 
       self.threshold_alert_1 = 1. - self.settings._VISION_POLICY_ALERT_1_TIMEOUT / self.settings._VISION_POLICY_ALERT_3_TIMEOUT
       self.threshold_alert_2 = 1. - self.settings._VISION_POLICY_ALERT_2_TIMEOUT / self.settings._VISION_POLICY_ALERT_3_TIMEOUT
-      self.step_change = DT_DMON / self.settings._VISION_POLICY_ALERT_3_TIMEOUT
+      self.step_change = DT_DMON / (self.settings._VISION_POLICY_ALERT_3_TIMEOUT * self.vision_timeout_factor)  # europilot
       self.active_policy = MonitoringPolicy.vision
     else:
       if self.active_policy == MonitoringPolicy.vision:
@@ -521,6 +523,7 @@ class DriverMonitoring:
       car_speed=car_speed,
     )
 
+    self._update_confidence_relax(sm, demo)  # europilot
     # Parse data from dmonitoringmodeld
     self._update_states(
       driver_state=sm['driverStateV2'],

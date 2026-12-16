@@ -23,7 +23,7 @@ STOP_LEAD_MARGIN = 15.0  # m, a lead this close past the stop is what it's stopp
 LANE_LINE_COLORS = {
   UIStatus.DISENGAGED: rl.Color(200, 200, 200, 255),
   UIStatus.OVERRIDE: rl.Color(255, 255, 255, 255),
-  UIStatus.ENGAGED: rl.Color(0, 255, 64, 255),
+  UIStatus.ENGAGED: rl.Color(31, 199, 125, 255),  # europilot: theme.ACCENT, inline so no import touches upstream's
 }
 
 

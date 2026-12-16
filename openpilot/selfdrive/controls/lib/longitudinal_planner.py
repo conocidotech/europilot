@@ -15,6 +15,7 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan, should_stop
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
+from europilot.easing import CruiseEasing, EU_MIN_BUMP_KPH, EU_MIN_ROUNDABOUT_KPH, EU_MIN_TARGET_KPH, EU_STALE_S, eu_fresh, eu_target_ok  # noqa: F401  europilot
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
 J_CRUISE_BP = [0., 10.0, 25., 40.]
@@ -48,6 +49,7 @@ class LongitudinalPlanner:
     self.v_desired_trajectory = np.zeros(CONTROL_N)
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
+    self._eu_easing = CruiseEasing()  # europilot: opt-in approach cruise easing
 
   def update(self, sm):
     v_ego = sm['carState'].vEgo
@@ -66,6 +68,7 @@ class LongitudinalPlanner:
     # PCM cruise speed may be updated a few cycles later, check if initialized
     v_cruise_initialized = sm['carState'].vCruise != V_CRUISE_UNSET
     reset_state = reset_state or not v_cruise_initialized
+    v_cruise = self._eu_easing.apply(v_cruise, sm, reset_state)  # europilot
 
     if reset_state:
       self.v_desired_filter.x = v_ego

@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
 import os
-import sys
 import threading
 import time
 
 from openpilot.cereal import messaging
-from openpilot.common.hardware import COMMA_HARDWARE
-from openpilot.common.realtime import Priority, config_realtime_process
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.selfdrive.ui.layouts.main import MainLayout
 from openpilot.selfdrive.ui.mici.layouts.main import MiciMainLayout
@@ -28,17 +25,12 @@ def set_core_affinity(cores: set[int]):
 
 
 def main():
-  cores = {5, }
-  # the threads it starts don't inherit realtime priority, so they can't hold off the renderer
-  config_realtime_process(0, Priority.CTRL_HIGH)
-  if COMMA_HARDWARE:
-    os.sched_setscheduler(0, os.SCHED_FIFO | os.SCHED_RESET_ON_FORK, os.sched_param(Priority.CTRL_HIGH))
-    try:
-      set_core_affinity(cores)
-    except OSError:  # offline in power save, the render loop moves us once it's back
-      pass
-  # a thread waiting for the GIL takes it from the one holding it after this long
-  sys.setswitchinterval(0.001)
+  # Europilot: the UI runs at normal (SCHED_OTHER) scheduling and must never
+  # preempt the driving stack. At RT SCHED_FIFO priority ("above plannerd and
+  # radard") a heavy mici render frame preempted locationd/paramsd/plannerd/radard
+  # mid-loop, so they published valid=False -- a cascade selfdrived reports as
+  # commIssue ("TAKE CONTROL IMMEDIATELY"). No core pinning either: the isolated
+  # cores are unreachable for a SCHED_OTHER task, so the scheduler places us.
 
   gui_app.init_window("UI")
   if BIG_UI:
@@ -52,13 +44,6 @@ def main():
     ui_state.update()
 
     if should_render:
-      # reaffine after power save offlines our core
-      if COMMA_HARDWARE and os.sched_getaffinity(0) != cores:
-        try:
-          set_core_affinity(cores)
-        except OSError:
-          pass
-
       extra_cpu = time.monotonic() - extra_start
       msg = messaging.new_message('uiDebug')
       msg.uiDebug.cpuTimeMillis = (cpu_time + extra_cpu) * 1000

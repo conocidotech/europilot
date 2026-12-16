@@ -21,6 +21,19 @@ class DrivingLayoutMici(NavScroller):
                                                                "Use the steering wheel distance button on supported cars.")
     self._initial_cruise_speed = InitialCruiseSpeedButton()
     self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and not ui_state.CP.pcmCruise)
+    # Europilot advisory easing (opt-in). Read once at process start, so a change
+    # takes effect on the next drive -> flag a restart. Section-hold (trajectcontrole)
+    # rides along with the camera toggle.
+    easing_camera = BigParamControl("camera & section easing", "EuropilotCameraEasing", toggle_callback=restart_needed_callback,
+                                    description="Slow down gently before a speed camera\nand hold the limit through an average-speed section.")
+    easing_roundabout = BigParamControl("roundabout easing", "EuropilotRoundaboutEasing", toggle_callback=restart_needed_callback,
+                                        description="Slow down gently before a roundabout\nand keep a comfortable speed through it.")
+    easing_curve = BigParamControl("curve easing", "EuropilotCurveEasing", toggle_callback=restart_needed_callback,
+                                   description="Slow down gently before a sharp bend.")
+    easing_bump = BigParamControl("speed bump easing", "EuropilotBumpEasing", toggle_callback=restart_needed_callback,
+                                  description="Slow down gently before a speed bump.")
+    easing_comfort = BigParamControl("residential comfort speed", "EuropilotComfortEasing", toggle_callback=restart_needed_callback,
+                                     description="Hold a calm speed (30-40 km/h) on quiet residential streets\nwith speed bumps and crossings.")
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
@@ -32,6 +45,11 @@ class DrivingLayoutMici(NavScroller):
     self._scroller.add_widgets([
       self._personality_toggle,
       self._initial_cruise_speed,
+      easing_camera,
+      easing_roundabout,
+      easing_curve,
+      easing_bump,
+      easing_comfort,
       always_on_dm_toggle,
       ldw_toggle,
       enable_openpilot,
@@ -39,6 +57,11 @@ class DrivingLayoutMici(NavScroller):
 
     # Toggle lists
     self._refresh_toggles = (
+      ("EuropilotCameraEasing", easing_camera),
+      ("EuropilotRoundaboutEasing", easing_roundabout),
+      ("EuropilotCurveEasing", easing_curve),
+      ("EuropilotBumpEasing", easing_bump),
+      ("EuropilotComfortEasing", easing_comfort),
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),

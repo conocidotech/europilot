@@ -1,0 +1,27 @@
+name: api
+
+on:
+  pull_request:
+    paths: ["server/api/**", ".github/workflows/api.yaml"]
+  push:
+    branches: [master]
+    paths: ["server/api/**", ".github/workflows/api.yaml"]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest ruff
+      # main.py is the live code as it was found (EUROPILOT-80 crit. 1); lint the tests and deploy only for now
+      - run: ruff check tests --line-length 120 --select E,F,W --ignore E111,E114
+      - run: bash -n deploy.sh
+      - run: pytest -q tests

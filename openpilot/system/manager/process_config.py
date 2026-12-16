@@ -73,6 +73,20 @@ def and_(*fns):
 procs = [
   DaemonProcess("manage_athenad", "openpilot.system.athena.manage_athenad", "AthenadPid", always_run),
 
+  # Europilot: device-side data gateway (NDW/OSM/traffic-light/speed context).
+  # The loops catch every iteration error and publish fail-closed, so a fault
+  # never becomes a processNotRunning (upstream removed the restarter, #38566).
+  PythonProcess("europilotd", "europilot.gateway", only_onroad),
+  # Europilot: one fused advisory speed limit (NDW + RSA camera + OSM)
+  PythonProcess("europilot_speedlimitd", "europilot.speed_limit", only_onroad),
+  # Europilot: matched OSM road advisory from the synced signed tiles
+  PythonProcess("europilot_osmd", "europilot.osm.daemon", only_onroad),
+  # Europilot: heartbeat so the car shows up (online) on app.europilot.eu/devices.
+  # always_run -- a parked car should still be visible; telemetry-only, fails safe.
+  PythonProcess("europilot_heartbeatd", "europilot.heartbeat", always_run),
+  # Europilot: opt-in read-only status stream for the phone / Android Auto (EUROPILOT-79)
+  PythonProcess("europilot_hudstreamd", "europilot.hud_stream", lambda started, params, CP: params.get_bool("EuropilotHudStream")),
+
   NativeProcess("loggerd", "openpilot/system/loggerd", ["./loggerd"], logging),
   NativeProcess("encoderd", "openpilot/system/loggerd", ["./encoderd"], only_onroad),
   NativeProcess("stream_encoderd", "openpilot/system/loggerd", ["./encoderd", "--stream"], or_(livestream, notcar)),

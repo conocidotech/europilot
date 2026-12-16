@@ -1,0 +1,6 @@
+keys/
+flags.db
+*.db
+__pycache__/
+venv/
+*.bak-*

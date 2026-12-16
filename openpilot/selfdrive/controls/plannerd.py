@@ -8,6 +8,10 @@ from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPl
 import openpilot.cereal.messaging as messaging
 
 
+# Europilot inputs that must never gate the plan's validity (see SubMaster below).
+EU_OPTIONAL = ['euSpeedLimit']
+
+
 def main():
   config_realtime_process(6, Priority.CTRL_LOW)
 
@@ -19,8 +23,14 @@ def main():
   ldw = LaneDepartureWarning()
   longitudinal_planner = LongitudinalPlanner(CP)
   pm = messaging.PubMaster(['longitudinalPlan', 'driverAssistance'])
-  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'radarState', 'modelV2', 'selfdriveState', 'vehicleParameters'],
-                           poll='modelV2')
+  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'vehicleParameters', 'radarState', 'modelV2', 'selfdriveState',
+                            'euSpeedLimit'],  # Europilot: optional camera-easing cruise target
+                           poll='modelV2',
+                           # Europilot: euSpeedLimit is optional (the daemon may be down or not yet
+                           # publishing). Upstream's plan/driverAssistance validity is sm.all_checks()
+                           # over every input, so without these lists its absence marks the whole plan
+                           # invalid -> commIssue -> no engagement. Freshness is checked in the planner.
+                           ignore_alive=EU_OPTIONAL, ignore_avg_freq=EU_OPTIONAL, ignore_valid=EU_OPTIONAL)
 
   while True:
     sm.update()

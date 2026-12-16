@@ -999,12 +999,15 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   # When the car is driving faster than most cars in the training data, the model outputs can be unpredictable.
+  # Europilot: on a free autobahn the car can sit above this limit for minutes;
+  # a repeating chime then becomes noise. Keep the banner and the visual alert
+  # for as long as it lasts, but sound the chime only once per occurrence.
   EventName.speedTooHigh: {
     ET.WARNING: Alert(
       "Speed Too High",
       "Model uncertain at this speed",
       AlertStatus.userPrompt, AlertSize.mid,
-      Priority.HIGH, VisualAlert.steerRequired, AudibleAlert.promptRepeat, 4.),
+      Priority.HIGH, VisualAlert.steerRequired, AudibleAlert.prompt, 4.),
     ET.NO_ENTRY: NoEntryAlert("Slow down to engage"),
   },
 
