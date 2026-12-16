@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EASING = (ROOT / "europilot" / "easing.py").read_text()
-TOGGLES = (ROOT / "openpilot/selfdrive/ui/mici/layouts/settings/toggles.py").read_text()
+TOGGLES = (ROOT / "openpilot/selfdrive/ui/mici/layouts/settings/driving.py").read_text()
 
 PLANNER_KEYS = set(re.findall(r'get_bool\("(Europilot\w+Easing)"\)', EASING))
 

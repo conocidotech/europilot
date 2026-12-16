@@ -6,7 +6,7 @@ never eases; it just makes an easy-to-miss sign visible. Priority: an actual sig
 ahead beats the ambient fietsstraat hint. Fades in/out; only reads a message.
 """
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.ui.ui_state import ui_state

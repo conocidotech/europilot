@@ -7,7 +7,7 @@ when an ease is active and out otherwise, staying unobtrusive. Never touches
 control; it only reads a message.
 """
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.ui.ui_state import ui_state

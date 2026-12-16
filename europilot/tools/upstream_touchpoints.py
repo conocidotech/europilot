@@ -29,6 +29,12 @@ def git(*args: str) -> str:
   return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
+def same_blob(base: str, path: str) -> bool:
+  r = subprocess.run(["git", "rev-parse", f"{base}:{path}", f"HEAD:{path}"], cwd=ROOT, capture_output=True, text=True)
+  ids = r.stdout.split()
+  return r.returncode == 0 and len(ids) == 2 and ids[0] == ids[1]
+
+
 def modified_upstream_files(base: str) -> dict[str, tuple[int, int]]:
   out = git("diff", "--diff-filter=M", "--numstat", base, "--", ".")
   files = {}
@@ -36,9 +42,9 @@ def modified_upstream_files(base: str) -> dict[str, tuple[int, int]]:
     added, removed, path = line.split("\t", 2)
     if path.startswith(OURS):
       continue
-    if added == "0" and removed == "0":
-      # No content change: a stat-dirty file, or an LFS file in a checkout without
-      # git-lfs (the clean filter is missing). Not a touchpoint (seen in CI on v1.0).
+    if added == "-" and same_blob(base, path):
+      # A binary that is byte-identical in git but shows as modified in the worktree:
+      # an LFS file in a checkout without git-lfs (seen in CI on v1.0). Not a touchpoint.
       continue
     files[path] = (int(added) if added != "-" else 0, int(removed) if removed != "-" else 0)
   return files
