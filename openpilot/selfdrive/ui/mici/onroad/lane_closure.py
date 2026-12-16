@@ -6,7 +6,7 @@ lives in europilot.hud_format.lane_closure (tested without raylib); this widget
 only draws it. A HEADS-UP only; it never touches control.
 """
 
-import pyray as rl
+import raylib_nb as rl
 
 from europilot.hud_format import lane_closure
 from openpilot.common.filter_simple import FirstOrderFilter

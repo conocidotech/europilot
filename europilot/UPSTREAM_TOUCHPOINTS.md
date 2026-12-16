@@ -31,7 +31,7 @@ without a story code.
 | `openpilot/selfdrive/ui/layouts/home.py` | europilot wordmark in the header | — | UI entrypoint candidate |
 | `openpilot/selfdrive/ui/mici/layouts/home.py` | europilot branding on the comma four home | — | UI entrypoint candidate |
 | `openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py` | language choice on the comma four | EUROPILOT-74 | review |
-| `openpilot/selfdrive/ui/mici/layouts/settings/toggles.py` | on-device toggles for the four easing features | EUROPILOT-67 | review |
+| `openpilot/selfdrive/ui/mici/layouts/settings/driving.py` | on-device toggles for the easing features (upstream renamed toggles.py in v1.0) | EUROPILOT-67 | review |
 | `openpilot/selfdrive/ui/mici/onroad/alert_renderer.py` | translate alerts when drawn | EUROPILOT-74 | review |
 | `openpilot/selfdrive/ui/mici/onroad/augmented_road_view.py` | europilot onroad overlays (easing pill, sign and lane-closure heads-ups) | EUROPILOT-66/70/71 | done (EUROPILOT-78): one call `eu_overlays(self).render(...)` after the HUD + one import at the end of the file; widgets live in `mici/onroad/europilot_overlays.py` |
 | `openpilot/selfdrive/ui/mici/onroad/model_renderer.py` | europilot accent green on the engaged path | — | done (EUROPILOT-78): one changed line, colour inline (no import) |
@@ -46,7 +46,6 @@ without a story code.
 | `openpilot/system/manager/process_config.py` | registers our processes | — | hook: target touchpoint |
 | `openpilot/system/ui/lib/application.py` | `texture()` looks in `europilot/overlay/assets/` first: every logo/icon swap is a new file (replaced the spinner.py edit) | EUROPILOT-7 | keep (by design) |
 | `openpilot/system/ui/widgets/label.py` | `UnifiedLabel.text` renames the product "openpilot" to "Europilot" (`europilot/branding.py`); comma services stay comma | EUROPILOT-7 | keep (by design) |
-| `uv.lock` | cryptography for Ed25519 | EUROPILOT-63 | regenerate after a sync, never hand-merge |
 
 ## Syncing to a new upstream release (EUROPILOT-76)
 

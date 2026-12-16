@@ -31,6 +31,7 @@ import argparse
 import json
 import math
 from dataclasses import dataclass, field
+import itertools
 
 # cereal Desire enum (log.capnp): none, turnLeft, turnRight, laneChangeLeft, laneChangeRight, keepLeft, keepRight
 CLASSES = {"turnLeft": 1, "turnRight": 2, "laneChangeLeft": 3, "laneChangeRight": 4}
@@ -160,7 +161,7 @@ def score(frames: list[Frame], threshold: float = 0.5) -> dict:
 
 def hours(frames: list[Frame]) -> float:
   tot = 0.0
-  for a, b in zip(frames, frames[1:], strict=False):
+  for a, b in itertools.pairwise(frames):
     dt = b.t - a.t
     if 0 < dt < 1.0:
       tot += dt

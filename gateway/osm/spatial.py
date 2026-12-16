@@ -21,6 +21,7 @@ from gateway.osm.geo import (
     bearing, point_in_polygon, point_to_polyline_m, side_of_segment, way_length_m,
 )
 from gateway.osm.osm_source import OsmData
+import itertools
 
 # --- landuse=residential membership -----------------------------------------
 
@@ -73,7 +74,7 @@ def _sample_along(coords: list, n: int = 9) -> list:
     if len(coords) <= 1:
         return list(coords)
     cum = [0.0]
-    for a, b in zip(coords, coords[1:], strict=False):
+    for a, b in itertools.pairwise(coords):
         cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
     total = cum[-1]
     if total == 0:

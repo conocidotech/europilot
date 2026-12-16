@@ -69,7 +69,7 @@ def test_outermost_exit_lane_follows_without_blinker():
 
 
 def test_outermost_lane_without_exit_lane_tag_is_ignored():
-  main, slip = _exit_layout()
+  main, _slip = _exit_layout()
   assert exit_side(main, None, frozenset({"right"})) is None
 
 

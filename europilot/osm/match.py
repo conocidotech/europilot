@@ -16,6 +16,7 @@ import math
 from europilot.cruise import COMFORT_DECEL_MS2, START_MARGIN_M, curve_speed_kph
 from europilot.osm.types import Advisory, Road
 from gateway.osm.geo import bearing, point_to_polyline_m, point_to_segment_m
+import itertools
 
 MAX_LATERAL_M = 20.0          # must be this close to count as "on" the road
 MAX_BEARING_DELTA_DEG = 45.0  # heading vs road direction, undirected
@@ -461,7 +462,7 @@ def _resample(xy: list, step: float) -> list:
     """Points every `step` metres along an x/y polyline."""
     out = [xy[0]]
     carry = 0.0
-    for (ax, ay), (bx, by) in zip(xy, xy[1:], strict=False):
+    for (ax, ay), (bx, by) in itertools.pairwise(xy):
         seg = math.hypot(bx - ax, by - ay)
         t = step - carry
         while t <= seg:

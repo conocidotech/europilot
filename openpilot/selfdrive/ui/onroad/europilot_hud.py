@@ -1,4 +1,4 @@
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.cereal import messaging
 from openpilot.common.swaglog import cloudlog
@@ -51,7 +51,9 @@ class EuropilotHud:
     if sm is None:
       return
     sl = sm["euSpeedLimit"] if sm.valid["euSpeedLimit"] else None
-    number = sign_number(sl.valid, sl.speedLimit) if sl is not None else None
+    if sl is None:
+      return
+    number = sign_number(sl.valid, sl.speedLimit)
     if number is None:
       return  # nothing trustworthy to show
 
