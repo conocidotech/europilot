@@ -45,7 +45,7 @@ TELEMETRY_MAX_OBJECTS = 32    # cap leads/tracks per frame (bound payload size)
 # ublox devices publish gpsLocationExternal. The fork's advisory daemons use
 # gpsLocation, so subscribe to both and take whichever has a fix.
 GPS_SERVICES = ["gpsLocation", "gpsLocationExternal"]
-TELEMETRY_SERVICES = [*GPS_SERVICES, "modelV2", "liveTracks", "carState", "euSpeedLimit",
+TELEMETRY_SERVICES = [*GPS_SERVICES, "modelV2", "radarTracks", "carState", "euSpeedLimit",
                       "euMapAdvisory", "selfdriveState"]   # the last two: HUD for the car screen (EUROPILOT-79)
 DEVICE_NAME = "Europilot"
 NAME_FILE = "/data/europilot_device_name"   # optional: one line overrides the display name
@@ -223,7 +223,7 @@ def collect_telemetry(dongle_id: str, sm) -> dict | None:
 
     tracks = []
     try:
-        for p in sm["liveTracks"].points[:TELEMETRY_MAX_OBJECTS]:
+        for p in sm["radarTracks"].points[:TELEMETRY_MAX_OBJECTS]:
             tracks.append({"x": p.dRel, "y": p.yRel, "v": p.vRel})
     except Exception:
         tracks = []
