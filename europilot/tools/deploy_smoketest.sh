@@ -59,7 +59,7 @@ uname -m | grep -q 'aarch64' && ok "arch: aarch64 (device)" || warn "arch is not
 onroad="$(uv run python - <<'PY' 2>/dev/null || echo unknown
 from openpilot.common.params import Params
 p = Params()
-print("onroad" if p.get_bool("IsOnroad") else "offroad")
+print("offroad" if p.get_bool("IsOffroad") else "onroad")
 PY
 )"
 case "$onroad" in

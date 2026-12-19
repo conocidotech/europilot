@@ -433,7 +433,7 @@ def main() -> None:
         if sm is not None:
             try:
                 sm.update(0)
-                if params.get_bool("IsOnroad"):
+                if not params.get_bool("IsOffroad"):
                     dongle_id = _as_str(params.get("DongleId"))
                     frame = collect_telemetry(dongle_id, sm)
                     if frame is not None:
